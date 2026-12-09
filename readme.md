@@ -10,6 +10,8 @@
 
 *Point it at a folder. Hit play. That's it.*
 
+![Version](https://img.shields.io/badge/version-2.0.0-f5b041) ![macOS](https://img.shields.io/badge/macOS-13%2B-1f2a44) ![SwiftUI](https://img.shields.io/badge/built%20with-SwiftUI-orange)
+
 </div>
 
 ---
@@ -28,29 +30,29 @@ If you have a music collection sitting on your disk — albums you bought, mixes
 
 ## A look inside
 
-### Library view — dark mode (default)
+### Library view — Blue
 
 <div align="center">
-  <img src="assets/screenshots/ss1.png" alt="myTunes library view in dark mode" width="720" />
+  <img src="assets/screenshots/v2.0.0/ss1.png" alt="myTunes library view with the solid Blue style" width="720" />
 </div>
 
-A focused three-pane layout: **sidebar** with your playlists and song counts, **now playing** with full album artwork front-and-center, and a **clean song list** with large, readable titles. The persistent player bar at the bottom keeps controls one click away — always.
+The classic navy-and-amber **Blue** style. A focused layout: the **folder tree** sidebar shows every collection with its song count, the **now playing** header keeps full album artwork front-and-center, and the persistent player bar keeps controls one click away — always.
 
-### Library view — light mode
+### Library view — Graphite Glass (new default)
 
 <div align="center">
-  <img src="assets/screenshots/ss2.png" alt="myTunes library view in light mode" width="720" />
+  <img src="assets/screenshots/v2.0.0/ss2.png" alt="myTunes library view with the Graphite Glass style" width="720" />
 </div>
 
-Prefer a brighter workspace? Flip a single toggle and the entire app eases into a warm cream light theme. Same layout, same speed — just the look you want.
+The new default dark style. A frosted graphite finish lets your desktop softly glow through. Same layout, same speed — just the look you want. (Light mode offers **Cream** and **Frost Glass**.)
 
-### Settings — everything in one place
+### Settings — redesigned
 
 <div align="center">
-  <img src="assets/screenshots/ss3.png" alt="myTunes settings page" width="720" />
+  <img src="assets/screenshots/v2.0.0/ss3.png" alt="myTunes redesigned settings page" width="720" />
 </div>
 
-Appearance, library status, keyboard shortcuts, and audio — all on one calm page. Pick your folder, see exactly how many songs were scanned, toggle auto-detect of new files, and rescan on demand. No nested menus. No hidden preferences. No surprises.
+A calm, System Settings-style page with icon badges and grouped rows. Pick Dark or Light and your favorite style, see your music folder, song and folder counts, toggle auto-detect of new files, and rescan on demand. No nested menus. No hidden preferences. No surprises.
 
 ---
 
@@ -76,7 +78,9 @@ myTunes wins by **not trying to be everything**. It is a player, and only a play
 
 - **Folders become playlists, automatically.** Every subfolder inside the root you pick is a playlist. Drop a new folder of MP3s into your Music directory and it shows up — no tagging, no importing, no syncing.
 - **Beautiful native UI.** Built with SwiftUI for macOS 13+. Buttery scrolling, real animations, system-quality typography, full Retina support.
-- **Dark and light themes.** A modern navy-and-amber dark mode by default, plus a warm cream light mode. Switch any time.
+- **Dark and light themes, five styles.** Graphite Glass, Blue Glass, and Blue in dark mode; Frost Glass and Cream in light mode. Switch any time. *(New in 2.0)*
+- **Up Next queue.** Add songs to the queue, reorder them, and remove them from a dedicated Queue view. *(New in 2.0)*
+- **Library management.** Create subfolders, drag songs between folders, reorder folders and songs, reveal in Finder, or delete — right from the app. *(New in 2.0)*
 - **Album artwork + ID3 tags.** Embedded cover art, song title, artist, and album are pulled straight from your files and displayed beautifully.
 - **Real playback controls.** Play, pause, next, previous, seekable progress bar, smooth volume slider, automatic auto-advance through the queue.
 - **Spacebar play/pause.** The shortcut you instinctively press. It works — and intelligently steps aside when you're typing in a text field.
@@ -84,6 +88,7 @@ myTunes wins by **not trying to be everything**. It is a player, and only a play
 - **Auto-detect new files.** Add an album to your folder while myTunes is open and it appears instantly. No "import" button required.
 - **Library persistence.** Your folder, your playlists, your last-selected view — all remembered between launches.
 - **Fast search.** A single search box across titles, artists, and albums.
+- **Default volume.** Choose the volume myTunes starts at. *(New in 2.0)*
 - **100% offline. 100% private.** No accounts. No network. No analytics. Nothing leaves your Mac. Ever.
 
 ---
@@ -120,9 +125,11 @@ After launch, click **Choose Folder** in the sidebar and pick the folder where y
 | Action | Shortcut |
 |---|---|
 | Play / Pause | `Space` |
+| Leave the search box | `Esc` |
 | Next track | Click ⏭ or auto-advance |
 | Previous track | Click ⏮ |
-| Toggle theme | Settings → Appearance |
+| Add to queue, move, reveal, delete | Right-click a song or folder |
+| Change theme / style | Settings → Appearance |
 
 ---
 
