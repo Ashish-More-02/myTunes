@@ -12,6 +12,14 @@
 
 ![Version](https://img.shields.io/badge/version-2.0.0-f5b041) ![macOS](https://img.shields.io/badge/macOS-13%2B-1f2a44) ![SwiftUI](https://img.shields.io/badge/built%20with-SwiftUI-orange)
 
+<br />
+
+<a href="https://github.com/Ashish-More-02/myTunes/releases/latest">
+  <img src="https://img.shields.io/github/v/release/Ashish-More-02/myTunes?label=Download%20for%20macOS&style=for-the-badge&logo=apple&color=f5b041" alt="Download myTunes for macOS" />
+</a>
+
+<sub>Free · macOS 13+ · Unzip, drag to Applications, then right-click → Open on first launch</sub>
+
 </div>
 
 ---
@@ -107,8 +115,12 @@ That's it. Subfolders become playlists. Files become songs. Artwork appears. The
 
 ## Get started
 
+**Easiest:** grab the latest **[myTunes for macOS](https://github.com/Ashish-More-02/myTunes/releases/latest)** zip, unzip it, drag **myTunes.app** into **/Applications**, and **right-click → Open** the first time (the app isn't signed with a Developer ID yet).
+
+**Or build it yourself:**
+
 ```bash
-# Clone or download, then:
+# Clone the repo, then:
 cd ~/Desktop/myTunes
 ./build_app.sh
 open myTunes.app
