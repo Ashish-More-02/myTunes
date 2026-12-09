@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 enum Theme {
     static let navy = Color(red: 26/255, green: 50/255, blue: 99/255)
@@ -105,7 +106,7 @@ struct SquircleButtonStyle: ButtonStyle {
             fg = .white
         }
         return configuration.label
-            .font(.system(size: 13, weight: .semibold))
+            .font(.system(size: 14, weight: .semibold))
             .foregroundColor(fg)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
@@ -212,15 +213,15 @@ struct SquircleSegmented<T: Hashable>: View {
             HStack(spacing: 6) {
                 if let icon = option.icon {
                     Image(systemName: icon)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                 }
                 Text(option.label)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold))
             }
             .foregroundColor(isSelected ? Theme.accent(scheme) : Theme.secondaryText(scheme))
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
-            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .padding(.horizontal, 12)
             .background(
                 ZStack {
                     if isSelected {
@@ -235,5 +236,214 @@ struct SquircleSegmented<T: Hashable>: View {
             .contentShape(Capsule(style: .continuous))
         }
         .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Theme styles (solid / glass variants per color scheme)
+
+enum ThemeStyle: String, CaseIterable, Identifiable {
+    // Dark styles
+    case blue, blueGlass, graphiteGlass
+    // Light styles
+    case cream, frostGlass
+
+    var id: String { rawValue }
+
+    static func options(for scheme: ColorScheme) -> [ThemeStyle] {
+        scheme == .dark ? [.blue, .blueGlass, .graphiteGlass] : [.cream, .frostGlass]
+    }
+
+    static func defaultStyle(for scheme: ColorScheme) -> ThemeStyle {
+        scheme == .dark ? .graphiteGlass : .cream
+    }
+
+    /// Returns the stored style if it belongs to `scheme`, otherwise that scheme's default.
+    static func resolve(_ raw: String, for scheme: ColorScheme) -> ThemeStyle {
+        if let s = ThemeStyle(rawValue: raw), options(for: scheme).contains(s) { return s }
+        return defaultStyle(for: scheme)
+    }
+
+    var label: String {
+        switch self {
+        case .blue: return "Blue"
+        case .blueGlass: return "Blue Glass"
+        case .graphiteGlass: return "Graphite Glass"
+        case .cream: return "Cream"
+        case .frostGlass: return "Frost Glass"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .blue, .cream: return "square.fill"
+        case .blueGlass, .graphiteGlass, .frostGlass: return "drop.fill"
+        }
+    }
+
+    var isGlass: Bool { self != .blue && self != .cream }
+
+    /// Colour laid over the blurred desktop so text stays readable.
+    var windowTint: Color {
+        switch self {
+        case .blue: return Theme.darkBg
+        case .cream: return Theme.cream
+        case .blueGlass: return Theme.darkBg.opacity(0.63)
+        case .graphiteGlass: return Color.black.opacity(0.44)
+        case .frostGlass: return Theme.cream.opacity(0.54)
+        }
+    }
+
+    /// Tint for floating panels (sidebar, cards, player bar) on top of the window.
+    var panelTint: Color {
+        switch self {
+        case .blue: return Theme.navy.opacity(0.85)
+        case .cream: return Color.white.opacity(0.5)
+        case .blueGlass: return Theme.navy.opacity(0.42)
+        case .graphiteGlass: return Color.white.opacity(0.07)
+        case .frostGlass: return Color.white.opacity(0.42)
+        }
+    }
+}
+
+private struct ThemeStyleKey: EnvironmentKey {
+    static let defaultValue: ThemeStyle = .graphiteGlass
+}
+
+extension EnvironmentValues {
+    var themeStyle: ThemeStyle {
+        get { self[ThemeStyleKey.self] }
+        set { self[ThemeStyleKey.self] = newValue }
+    }
+}
+
+// MARK: - Glass building blocks
+
+/// Blurs whatever is *behind the window* (desktop, other apps): the real "glass" layer.
+struct VisualEffectBackground: NSViewRepresentable {
+    var material: NSVisualEffectView.Material
+    var blendingMode: NSVisualEffectView.BlendingMode = .behindWindow
+    var scheme: ColorScheme
+
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.state = .active // stay glassy even when the window is not focused
+        update(view)
+        return view
+    }
+
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {
+        update(view)
+    }
+
+    private func update(_ view: NSVisualEffectView) {
+        view.material = material
+        view.blendingMode = blendingMode
+        view.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+    }
+}
+
+enum ThemeSurface {
+    case window   // full-window backdrop
+    case panel    // sidebar, cards, settings sections
+    case bar      // player bar
+}
+
+private struct ThemedSurfaceModifier<S: InsettableShape>: ViewModifier {
+    @Environment(\.themeStyle) private var style
+    let surface: ThemeSurface
+    let scheme: ColorScheme
+    let shape: S
+
+    func body(content: Content) -> some View {
+        content.background(background)
+    }
+
+    @ViewBuilder
+    private var background: some View {
+        if style.isGlass {
+            glass
+        } else {
+            shape.fill(solidColor)
+        }
+    }
+
+    private var solidColor: Color {
+        switch surface {
+        case .window: return Theme.background(scheme)
+        case .panel: return Theme.panel(scheme)
+        case .bar: return Theme.barBackground(scheme)
+        }
+    }
+
+    @ViewBuilder
+    private var glass: some View {
+        switch surface {
+        case .window:
+            ZStack {
+                VisualEffectBackground(
+                    material: scheme == .dark ? .hudWindow : .underWindowBackground,
+                    scheme: scheme
+                )
+                style.windowTint
+            }
+            .clipShape(shape)
+        case .panel, .bar:
+            ZStack {
+                shape.fill(surface == .bar ? .regularMaterial : .ultraThinMaterial)
+                shape.fill(style.panelTint)
+                // Bright top edge, faint bottom edge: the light catching the glass.
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(scheme == .dark ? 0.22 : 0.7),
+                            Color.white.opacity(scheme == .dark ? 0.04 : 0.15)
+                        ],
+                        startPoint: .top, endPoint: .bottom
+                    ),
+                    lineWidth: 1
+                )
+            }
+            .shadow(color: .black.opacity(scheme == .dark ? 0.25 : 0.08), radius: 12, y: 4)
+        }
+    }
+}
+
+extension View {
+    /// Paints a theme surface: solid colour for classic styles, blurred glass for glass styles.
+    func themedSurface(_ surface: ThemeSurface, scheme: ColorScheme) -> some View {
+        modifier(ThemedSurfaceModifier(surface: surface, scheme: scheme, shape: Rectangle()))
+    }
+
+    func themedSurface(_ surface: ThemeSurface, scheme: ColorScheme, radius: CGFloat) -> some View {
+        modifier(ThemedSurfaceModifier(surface: surface, scheme: scheme, shape: Squircle(radius: radius)))
+    }
+}
+
+// MARK: - Icon badge (macOS System Settings style)
+
+/// A white SF Symbol on a coloured, softly lit squircle, like the icons in System Settings.
+struct IconBadge: View {
+    let systemName: String
+    let color: Color
+    var size: CGFloat = 26
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.system(size: size * 0.5, weight: .semibold))
+            .symbolRenderingMode(.monochrome)
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(
+                ZStack {
+                    Squircle(radius: size * 0.27).fill(color)
+                    Squircle(radius: size * 0.27).fill(
+                        LinearGradient(colors: [.white.opacity(0.28), .clear],
+                                       startPoint: .top, endPoint: .bottom)
+                    )
+                    Squircle(radius: size * 0.27)
+                        .strokeBorder(Color.black.opacity(0.12), lineWidth: 0.5)
+                }
+            )
+            .shadow(color: .black.opacity(0.18), radius: 1.5, y: 1)
     }
 }

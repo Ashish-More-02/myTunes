@@ -22,12 +22,18 @@ func confirmTrash(title: String, info: String, perform: () -> Void) {
 struct ContentView: View {
     @StateObject private var player = MusicPlayer()
     @AppStorage("colorScheme") private var colorSchemeRaw: String = "dark"
+    @AppStorage("darkThemeStyle") private var darkStyleRaw: String = ThemeStyle.graphiteGlass.rawValue
+    @AppStorage("lightThemeStyle") private var lightStyleRaw: String = ThemeStyle.cream.rawValue
     @State private var nav: NavItem = .library
     @State private var keyMonitor: Any?
     @State private var mouseMonitor: Any?
 
     private var scheme: ColorScheme {
         colorSchemeRaw == "light" ? .light : .dark
+    }
+
+    private var style: ThemeStyle {
+        ThemeStyle.resolve(scheme == .dark ? darkStyleRaw : lightStyleRaw, for: scheme)
     }
 
     var body: some View {
@@ -46,6 +52,7 @@ struct ContentView: View {
                         SettingsView(
                             player: player,
                             colorSchemeRaw: $colorSchemeRaw,
+                            styleRaw: scheme == .dark ? $darkStyleRaw : $lightStyleRaw,
                             scheme: scheme
                         )
                     }
@@ -56,7 +63,9 @@ struct ContentView: View {
             PlayerBar(player: player, scheme: scheme)
                 .frame(height: 92)
         }
-        .background(Theme.background(scheme))
+        .themedSurface(.window, scheme: scheme)
+        .environment(\.themeStyle, style)
+        .animation(.easeInOut(duration: 0.25), value: style)
         .preferredColorScheme(scheme)
         .frame(minWidth: 1200, minHeight: 738)
         .onAppear { installEventMonitors() }
@@ -155,18 +164,19 @@ struct SidebarView: View {
             .padding(.top, 16)
 
             VStack(spacing: 4) {
-                NavRow(icon: "music.note.house.fill", label: "Library", isActive: nav == .library, scheme: scheme) {
+                NavRow(icon: "music.note.house.fill", tint: Color(red: 0.98, green: 0.24, blue: 0.35), label: "Library", isActive: nav == .library, scheme: scheme) {
                     nav = .library
                 }
                 NavRow(
-                    icon: "list.bullet.indent",
+                    icon: "music.note.list",
+                    tint: .orange,
                     label: player.playbackQueue.isEmpty ? "Queue" : "Queue (\(player.playbackQueue.count))",
                     isActive: nav == .queue,
                     scheme: scheme
                 ) {
                     nav = .queue
                 }
-                NavRow(icon: "gearshape.fill", label: "Settings", isActive: nav == .settings, scheme: scheme) {
+                NavRow(icon: "gearshape.fill", tint: .gray, label: "Settings", isActive: nav == .settings, scheme: scheme) {
                     nav = .settings
                 }
             }
@@ -174,9 +184,12 @@ struct SidebarView: View {
 
             Button(action: { player.pickFolder() }) {
                 HStack(spacing: 10) {
-                    Image(systemName: "folder.badge.plus")
+                    Image(systemName: "folder.fill.badge.plus")
+                        .font(.system(size: 17, weight: .medium))
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundColor(Theme.accent(scheme))
                     Text("Choose Folder")
-                        .fontWeight(.semibold)
+                        .font(.system(size: 14, weight: .semibold))
                     Spacer()
                 }
                 .padding(.vertical, 11)
@@ -203,7 +216,7 @@ struct SidebarView: View {
                         showNewFolder = true
                     } label: {
                         Image(systemName: "plus")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.system(size: 13, weight: .bold))
                     }
                     .help("New folder at root")
                 }
@@ -249,7 +262,7 @@ struct SidebarView: View {
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Theme.panel(scheme))
+        .themedSurface(.panel, scheme: scheme)
         .onAppear {
             if let root = player.folderURL {
                 expanded.insert(root)
@@ -277,6 +290,7 @@ struct SidebarView: View {
 
 struct NavRow: View {
     let icon: String
+    var tint: Color = .gray
     let label: String
     let isActive: Bool
     let scheme: ColorScheme
@@ -286,9 +300,9 @@ struct NavRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Image(systemName: icon).frame(width: 18)
+                IconBadge(systemName: icon, color: tint, size: 26)
                 Text(label)
-                    .fontWeight(isActive ? .semibold : .regular)
+                    .font(.system(size: 15, weight: isActive ? .semibold : .medium))
                 Spacer()
             }
             .padding(.vertical, 9)
@@ -334,7 +348,7 @@ struct TreeNodeView: View {
                             toggleExpand()
                         } label: {
                             Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                                .font(.system(size: 9, weight: .bold))
+                                .font(.system(size: 11, weight: .bold))
                                 .foregroundColor(Theme.secondaryText(scheme))
                         }
                     } else {
@@ -342,13 +356,14 @@ struct TreeNodeView: View {
                     }
                 }
 
-                Image(systemName: node.isRoot ? "music.note.house.fill" : (isExpanded ? "folder.fill" : "folder"))
-                    .font(.system(size: 12))
-                    .foregroundColor(isSelected ? Theme.accent(scheme) : Theme.secondaryText(scheme))
-                    .frame(width: 16)
+                Image(systemName: node.isRoot ? "music.note.house.fill" : "folder.fill")
+                    .font(.system(size: 15))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundColor(isSelected ? Theme.accent(scheme) : Color(red: 0.35, green: 0.65, blue: 0.98))
+                    .frame(width: 20)
 
                 Text(node.isRoot ? "All Songs" : node.name)
-                    .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                    .font(.system(size: 14, weight: isSelected ? .semibold : .regular))
                     .foregroundColor(isSelected ? Theme.accent(scheme) : Theme.text(scheme))
                     .lineLimit(1)
 
@@ -695,9 +710,11 @@ struct SongRow: View {
             ZStack {
                 if hover {
                     Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                        .font(.system(size: 16, weight: .semibold))
                         .foregroundColor(Theme.text(scheme))
                 } else if isCurrent {
                     Image(systemName: "waveform")
+                        .font(.system(size: 17, weight: .semibold))
                         .foregroundColor(Theme.accent(scheme))
                 } else {
                     Text("\(index + 1)")
@@ -764,7 +781,7 @@ struct SearchBar: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .squircle(Theme.panel(scheme), radius: Theme.R.lg)
+        .themedSurface(.panel, scheme: scheme, radius: Theme.R.lg)
         .squircleStroke(Theme.secondaryText(scheme).opacity(0.18), radius: Theme.R.lg)
     }
 }
@@ -839,7 +856,7 @@ struct SearchResultsView: View {
                 }
             }
         }
-        .background(Theme.background(scheme))
+        .themedSurface(.window, scheme: scheme)
     }
 }
 
@@ -976,20 +993,20 @@ struct PlayerBar: View {
 
             VStack(spacing: 6) {
                 HStack(spacing: 14) {
-                    ChromeButton(size: 36, radius: Theme.R.md, scheme: scheme) {
+                    ChromeButton(size: 42, radius: Theme.R.md, scheme: scheme) {
                         player.previous()
                     } label: {
                         Image(systemName: "backward.fill")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.system(size: 20, weight: .semibold))
                     }
 
                     PlayPauseButton(player: player, scheme: scheme)
 
-                    ChromeButton(size: 36, radius: Theme.R.md, scheme: scheme) {
+                    ChromeButton(size: 42, radius: Theme.R.md, scheme: scheme) {
                         player.next()
                     } label: {
                         Image(systemName: "forward.fill")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.system(size: 20, weight: .semibold))
                     }
                 }
 
@@ -1017,7 +1034,10 @@ struct PlayerBar: View {
 
             HStack(spacing: 8) {
                 Image(systemName: player.volume < 0.01 ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                    .foregroundColor(Theme.secondaryText(scheme))
+                    .font(.system(size: 16, weight: .medium))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundColor(Theme.text(scheme))
+                    .frame(width: 22)
                 Slider(value: Binding(
                     get: { Double(player.volume) },
                     set: { player.volume = Float($0) }
@@ -1029,7 +1049,7 @@ struct PlayerBar: View {
         }
         .padding(.horizontal, 16)
         .frame(maxHeight: .infinity)
-        .background(Theme.barBackground(scheme))
+        .themedSurface(.bar, scheme: scheme)
     }
 }
 
@@ -1049,11 +1069,11 @@ struct PlayPauseButton: View {
                     .shadow(color: Theme.accent(scheme).opacity(hover ? 0.45 : 0.25),
                             radius: hover ? 10 : 6, y: 2)
                 Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.system(size: 20, weight: .bold))
                     .foregroundColor(scheme == .dark ? Theme.navy : Theme.cream)
                     .offset(x: player.isPlaying ? 0 : 1)
             }
-            .frame(width: 44, height: 44)
+            .frame(width: 50, height: 50)
             .scaleEffect(pressed ? 0.93 : (hover ? 1.04 : 1))
             .animation(.easeOut(duration: 0.12), value: hover)
             .animation(.easeOut(duration: 0.1), value: pressed)
@@ -1108,6 +1128,7 @@ struct ArtworkView: View {
 struct SettingsView: View {
     @ObservedObject var player: MusicPlayer
     @Binding var colorSchemeRaw: String
+    @Binding var styleRaw: String
     let scheme: ColorScheme
 
     @AppStorage(MusicPlayer.defaultVolumeKey) private var defaultVolume: Double = 0.8
@@ -1119,22 +1140,31 @@ struct SettingsView: View {
         (Bundle.main.infoDictionary?["CFBundleVersion"] as? String) ?? "1"
     }
 
+    private let features: [(icon: String, text: String)] = [
+        ("folder.fill", "Expandable folder tree in the sidebar"),
+        ("hand.draw.fill", "Drag songs between folders: files move on disk"),
+        ("square.and.arrow.down.fill", "Drop audio files from Finder onto a folder"),
+        ("folder.fill.badge.plus", "Create and reorder folders inline"),
+        ("magnifyingglass", "Recursive scanning across subfolders"),
+        ("forward.end.fill", "Auto-advance through your queue"),
+        ("photo.fill", "Embedded album artwork and ID3 metadata"),
+        ("playpause.fill", "Play, pause, previous, next, seek and volume"),
+        ("keyboard.fill", "Spacebar for quick play / pause"),
+        ("eye.fill", "Watches your folder for new songs"),
+        ("externaldrive.fill", "Remembers your library across launches"),
+        ("circle.lefthalf.filled", "Dark and light themes with glass styles"),
+        ("lock.fill", "Offline only: no network, no telemetry")
+    ]
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                Text("Settings")
-                    .font(.system(size: 36, weight: .bold))
-                    .foregroundColor(Theme.text(scheme))
+                header
 
-                section("Appearance") {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Theme").foregroundColor(Theme.text(scheme))
-                            Text("Choose between dark and light mode")
-                                .font(.caption)
-                                .foregroundColor(Theme.secondaryText(scheme))
-                        }
-                        Spacer()
+                group("Appearance") {
+                    SettingsRow(icon: "circle.lefthalf.filled", color: .indigo,
+                                title: "Theme", subtitle: "Choose dark or light mode",
+                                scheme: scheme) {
                         SquircleSegmented(
                             selection: $colorSchemeRaw,
                             options: [
@@ -1143,162 +1173,262 @@ struct SettingsView: View {
                             ],
                             scheme: scheme
                         )
-                        .frame(width: 220)
+                        .frame(width: 240)
+                    }
+                    rowDivider
+                    SettingsRow(icon: "drop.fill", color: .cyan,
+                                title: "Style",
+                                subtitle: scheme == .dark
+                                    ? "Solid blue, or frosted glass that shows your desktop"
+                                    : "Solid cream, or frosted glass that shows your desktop",
+                                scheme: scheme) {
+                        SquircleSegmented(
+                            selection: Binding(
+                                get: { ThemeStyle.resolve(styleRaw, for: scheme) },
+                                set: { styleRaw = $0.rawValue }
+                            ),
+                            options: ThemeStyle.options(for: scheme).map {
+                                (value: $0, label: $0.label, icon: Optional($0.icon))
+                            },
+                            scheme: scheme
+                        )
+                        .frame(width: scheme == .dark ? 440 : 300)
                     }
                 }
 
-                section("Library") {
-                    row("Current folder", player.folderURL?.path ?? "Not selected")
-                    row("Songs scanned", "\(player.songs.count)")
-                    row("Folders", "\(player.folders.count)")
-                    row("Cache file", LibraryStore.shared.storagePath)
-                    Divider().background(Theme.secondaryText(scheme).opacity(0.2))
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Auto-detect new files").foregroundColor(Theme.text(scheme))
-                            Text("Watches the folder and rescans when songs are added or removed")
-                                .font(.caption)
-                                .foregroundColor(Theme.secondaryText(scheme))
-                        }
-                        Spacer()
+                group("Library") {
+                    infoRow("folder.fill", .blue, "Music folder", player.folderURL?.path ?? "Not selected")
+                    rowDivider
+                    infoRow("music.note", Color(red: 0.98, green: 0.24, blue: 0.35), "Songs", "\(player.songs.count)")
+                    rowDivider
+                    infoRow("rectangle.stack.fill", .orange, "Folders", "\(player.folders.count)")
+                    rowDivider
+                    infoRow("internaldrive.fill", .gray, "Cache file", LibraryStore.shared.storagePath)
+                    rowDivider
+                    SettingsRow(icon: "arrow.triangle.2.circlepath", color: .green,
+                                title: "Auto-detect new files",
+                                subtitle: "Rescans when songs are added to or removed from the folder",
+                                scheme: scheme) {
                         Toggle("", isOn: $player.autoWatchEnabled)
                             .labelsHidden()
                             .toggleStyle(.switch)
                     }
-                    HStack(spacing: 12) {
-                        Button("Rescan Now") {
-                            Task { await player.rescan() }
-                        }
-                        .buttonStyle(SquircleButtonStyle(variant: .prominent, scheme: scheme))
-                        .disabled(player.folderURL == nil)
-
-                        Button("Choose Different Folder") {
-                            player.pickFolder()
-                        }
-                        .buttonStyle(SquircleButtonStyle(variant: .tinted, scheme: scheme))
-
-                        Button("Forget Library") {
-                            player.forgetLibrary()
-                        }
-                        .buttonStyle(SquircleButtonStyle(variant: .tinted, scheme: scheme))
-                        .disabled(player.folderURL == nil)
-                    }
-                }
-
-                section("Keyboard") {
-                    row("Play / Pause", "Space")
-                }
-
-                section("Playback") {
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Default volume").foregroundColor(Theme.text(scheme))
-                            Text("Volume applied each time the app launches. Changing the player bar slider doesn't change this.")
-                                .font(.caption)
-                                .foregroundColor(Theme.secondaryText(scheme))
-                        }
+                    rowDivider
+                    HStack(spacing: 10) {
                         Spacer()
-                        VStack(alignment: .trailing, spacing: 4) {
-                            HStack(spacing: 8) {
-                                Image(systemName: defaultVolume < 0.01 ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                                    .foregroundColor(Theme.secondaryText(scheme))
-                                Slider(value: $defaultVolume, in: 0...1)
-                                    .tint(Theme.accent(scheme))
-                                    .frame(width: 160)
-                            }
-                            Text("\(Int(defaultVolume * 100))%")
-                                .font(.caption.monospacedDigit())
+                        Button("Forget Library") { player.forgetLibrary() }
+                            .buttonStyle(SquircleButtonStyle(variant: .tinted, scheme: scheme))
+                            .disabled(player.folderURL == nil)
+                        Button("Choose Different Folder…") { player.pickFolder() }
+                            .buttonStyle(SquircleButtonStyle(variant: .tinted, scheme: scheme))
+                        Button("Rescan Now") { Task { await player.rescan() } }
+                            .buttonStyle(SquircleButtonStyle(variant: .prominent, scheme: scheme))
+                            .disabled(player.folderURL == nil)
+                    }
+                    .padding(.vertical, 14)
+                }
+
+                group("Playback") {
+                    SettingsRow(icon: "speaker.wave.2.fill", color: .purple,
+                                title: "Default volume",
+                                subtitle: "Applied each time the app launches",
+                                scheme: scheme) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "speaker.fill")
+                                .font(.system(size: 13))
                                 .foregroundColor(Theme.secondaryText(scheme))
+                            Slider(value: $defaultVolume, in: 0...1)
+                                .tint(Theme.accent(scheme))
+                                .frame(width: 180)
+                            Image(systemName: "speaker.wave.3.fill")
+                                .font(.system(size: 13))
+                                .foregroundColor(Theme.secondaryText(scheme))
+                            Text("\(Int(defaultVolume * 100))%")
+                                .font(.system(size: 14, weight: .medium).monospacedDigit())
+                                .foregroundColor(Theme.text(scheme))
+                                .frame(width: 44, alignment: .trailing)
                         }
                     }
-                    HStack(spacing: 12) {
-                        Button("Apply Now") {
-                            player.volume = Float(defaultVolume)
-                        }
-                        .buttonStyle(SquircleButtonStyle(variant: .prominent, scheme: scheme))
-                        Button("Save Current as Default") {
-                            defaultVolume = Double(player.volume)
-                        }
-                        .buttonStyle(SquircleButtonStyle(variant: .tinted, scheme: scheme))
+                    rowDivider
+                    HStack(spacing: 10) {
+                        Spacer()
+                        Button("Save Current as Default") { defaultVolume = Double(player.volume) }
+                            .buttonStyle(SquircleButtonStyle(variant: .tinted, scheme: scheme))
+                        Button("Apply Now") { player.volume = Float(defaultVolume) }
+                            .buttonStyle(SquircleButtonStyle(variant: .prominent, scheme: scheme))
+                    }
+                    .padding(.vertical, 14)
+                }
+
+                group("Keyboard") {
+                    SettingsRow(icon: "keyboard.fill", color: .gray, title: "Play / Pause", scheme: scheme) {
+                        keycap("Space")
                     }
                 }
 
-                section("Audio") {
-                    row("Engine", "AVFoundation · AVAudioPlayer")
-                    row("Playback quality", "Lossless · plays files at their original bitrate")
-                    row("Supported formats", "mp3, m4a, aac, wav, aiff, aif, flac")
-                    row("Output device", "System default (change via System Settings → Sound)")
-                    row("Sample rate / bit depth", "Inherited from source file")
+                group("Audio") {
+                    infoRow("waveform", .red, "Engine", "AVFoundation · AVAudioPlayer")
+                    rowDivider
+                    infoRow("hifispeaker.fill", .teal, "Playback quality", "Lossless, original bitrate")
+                    rowDivider
+                    infoRow("doc.richtext.fill", .orange, "Supported formats", "mp3, m4a, aac, wav, aiff, flac")
+                    rowDivider
+                    infoRow("speaker.wave.3.fill", .blue, "Output device", "System default")
+                    rowDivider
+                    infoRow("slider.horizontal.3", .gray, "Sample rate / bit depth", "Inherited from source file")
                 }
 
-                section("Features") {
-                    feature("Expandable folder tree in the sidebar (click songs to play)")
-                    feature("Drag songs between folders — files are physically moved on disk")
-                    feature("Drop audio files from Finder onto a folder to add them")
-                    feature("Create new folders inline; reorder via drag or context menu")
-                    feature("Recursive folder scanning across subdirectories")
-                    feature("Auto-advance through your queue, stop at the end")
-                    feature("Embedded album artwork & ID3 metadata (title, artist, album)")
-                    feature("Play / pause, previous, next, seek and volume controls")
-                    feature("Spacebar for quick play/pause")
-                    feature("File-system watcher — auto-detects new songs in the folder")
-                    feature("Library cache — remembers your folder across launches")
-                    feature("Dark and light themes")
-                    feature("Offline only — no network, no telemetry")
+                group("Features") {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 20), GridItem(.flexible())],
+                              alignment: .leading, spacing: 14) {
+                        ForEach(features, id: \.text) { f in
+                            HStack(spacing: 12) {
+                                IconBadge(systemName: f.icon, color: .green, size: 24)
+                                Text(f.text)
+                                    .font(.system(size: 14))
+                                    .foregroundColor(Theme.text(scheme))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                    .padding(.vertical, 16)
                 }
 
-                section("About") {
-                    row("App", "myTunes")
-                    row("Version", appVersion)
-                    row("Build", appBuild)
-                    row("Tagline", "Bring Your Own Music")
-                    row("Platform", "macOS 13.0 or later")
-                    row("Built with", "SwiftUI · AVFoundation · FSEvents")
+                group("About") {
+                    aboutCard
+                    rowDivider
+                    infoRow("desktopcomputer", .blue, "Platform", "macOS 13.0 or later")
+                    rowDivider
+                    infoRow("hammer.fill", .gray, "Built with", "SwiftUI · AVFoundation · FSEvents")
                 }
             }
-            .padding(32)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 40)
+            .padding(.vertical, 32)
+            .frame(maxWidth: 860, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    // MARK: - Pieces
+
+    private var header: some View {
+        HStack(spacing: 16) {
+            IconBadge(systemName: "gearshape.fill", color: .gray, size: 52)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Settings")
+                    .font(.system(size: 30, weight: .bold))
+                    .foregroundColor(Theme.text(scheme))
+                Text("Appearance, library, playback and more")
+                    .font(.system(size: 15))
+                    .foregroundColor(Theme.secondaryText(scheme))
+            }
+        }
+    }
+
+    private var aboutCard: some View {
+        HStack(spacing: 18) {
+            Group {
+                if let logo = NSImage(named: "myTunes_app_image_final") {
+                    Image(nsImage: logo).resizable().scaledToFit()
+                } else {
+                    IconBadge(systemName: "music.note", color: Color(red: 0.98, green: 0.24, blue: 0.35), size: 64)
+                }
+            }
+            .frame(width: 64, height: 64)
+            .squircleClip(radius: 15)
+            .shadow(color: .black.opacity(0.2), radius: 4, y: 2)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("myTunes")
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundColor(Theme.text(scheme))
+                Text("Bring Your Own Music")
+                    .font(.system(size: 14))
+                    .foregroundColor(Theme.secondaryText(scheme))
+                Text("Version \(appVersion) (\(appBuild))")
+                    .font(.system(size: 13).monospacedDigit())
+                    .foregroundColor(Theme.secondaryText(scheme))
+                    .textSelection(.enabled)
+            }
+            Spacer()
+        }
+        .padding(.vertical, 16)
+    }
+
+    private var rowDivider: some View {
+        Theme.divider(scheme)
+            .frame(height: 1)
+            .padding(.leading, 46)
+    }
+
+    private func keycap(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 14, weight: .medium))
+            .foregroundColor(Theme.text(scheme))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 5)
+            .squircle(Theme.hover(scheme), radius: Theme.R.xs)
+            .squircleStroke(Theme.secondaryText(scheme).opacity(0.35), radius: Theme.R.xs)
+            .shadow(color: .black.opacity(0.12), radius: 0, y: 1)
+    }
+
+    private func infoRow(_ icon: String, _ color: Color, _ label: String, _ value: String) -> some View {
+        SettingsRow(icon: icon, color: color, title: label, scheme: scheme) {
+            Text(value)
+                .font(.system(size: 14))
+                .foregroundColor(Theme.secondaryText(scheme))
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .textSelection(.enabled)
         }
     }
 
     @ViewBuilder
-    private func section<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
+    private func group<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title.uppercased())
-                .font(.caption.bold())
-                .foregroundColor(Theme.accent(scheme))
-                .tracking(1)
-            VStack(alignment: .leading, spacing: 14) {
+            Text(title)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(Theme.text(scheme).opacity(0.85))
+                .padding(.leading, 4)
+            VStack(alignment: .leading, spacing: 0) {
                 content()
             }
-            .padding(22)
+            .padding(.horizontal, 18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .squircle(Theme.panel(scheme), radius: Theme.R.xxl)
-            .squircleStroke(Theme.divider(scheme), radius: Theme.R.xxl)
+            .themedSurface(.panel, scheme: scheme, radius: Theme.R.lg)
+            .squircleStroke(Theme.divider(scheme), radius: Theme.R.lg)
         }
     }
+}
 
-    private func row(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(label)
-                .foregroundColor(Theme.secondaryText(scheme))
-                .frame(width: 160, alignment: .leading)
-            Text(value)
-                .foregroundColor(Theme.text(scheme))
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .textSelection(.enabled)
-            Spacer()
-        }
-        .font(.callout)
-    }
+/// One row of a settings group: coloured icon badge, title, optional subtitle, control on the right.
+private struct SettingsRow<Trailing: View>: View {
+    let icon: String
+    let color: Color
+    let title: String
+    var subtitle: String? = nil
+    let scheme: ColorScheme
+    @ViewBuilder var trailing: () -> Trailing
 
-    private func feature(_ text: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: "checkmark.seal.fill")
-                .foregroundColor(Theme.accent(scheme))
-            Text(text).foregroundColor(Theme.text(scheme))
+    var body: some View {
+        HStack(spacing: 14) {
+            IconBadge(systemName: icon, color: color, size: 30)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundColor(Theme.text(scheme))
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.system(size: 13))
+                        .foregroundColor(Theme.secondaryText(scheme))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .layoutPriority(1)
+            Spacer(minLength: 20)
+            trailing()
         }
+        .padding(.vertical, 12)
     }
 }
 
