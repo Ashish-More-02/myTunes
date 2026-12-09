@@ -1,73 +1,151 @@
-# myTunes
+# myTunes — Developer Guide
 
-A SwiftUI macOS music player. Point it at a folder, get a clean, native player with playlists, artwork, and keyboard shortcuts. **Bring Your Own Music** — offline only, no network, no telemetry.
+A SwiftUI macOS music player. Point it at a folder, get a clean, native player with a folder tree, queue, artwork, and keyboard shortcuts. **Bring Your Own Music**: offline only, no network, no telemetry.
 
 ## Quick start
 
 ```bash
 cd ~/Desktop/myTunes
-swift build           # quick dev build
-./build_app.sh        # produce myTunes.app
+swift build           # quick dev build (debug)
+./build_app.sh        # release build, wrapped into myTunes.app (+ icon)
 open myTunes.app
 ```
 
-Requires macOS 13.0 or later.
+Requires macOS 13.0 or later. Plain Swift Package (no Xcode project); SwiftPM picks up every `.swift` file under `Sources/myTunes/` automatically, so new files and folders need no registration.
 
 ## Project layout
 
 ```
-~/Desktop/myTunes/
-├── Package.swift                       # Swift Package, target "myTunes"
-├── Info.plist                          # Bundle metadata for .app
-├── build_app.sh                        # Build & wrap into .app
-├── myTunes.app/                        # Compiled bundle — runnable
+myTunes/
+├── Package.swift                 # Swift Package, executable target "myTunes"
+├── Info.plist                    # Bundle metadata for the .app
+├── build_app.sh                  # Release build → myTunes.app (+ AppIcon.icns)
+├── assets/                       # App icon source + screenshots
+├── docs/RELEASING.md             # How to cut a GitHub release
 └── Sources/myTunes/
-    ├── myTunesApp.swift                # @main entry, WindowGroup
-    ├── ContentView.swift               # Sidebar + Main + PlayerBar + SettingsView + spacebar monitor
-    ├── MusicPlayer.swift               # AVAudioPlayer wrapper, queue, playlists, persistence, FSEvents
-    ├── Song.swift                      # Metadata model (Codable, lazy artwork)
-    ├── Theme.swift                     # Navy / slate / amber / cream palette
-    ├── FolderWatcher.swift             # FSEventStream wrapper
-    └── LibraryStore.swift              # JSON persistence in ~/Library/Application Support/myTunes/library.json
+    ├── App/                      # Entry point and root layout
+    ├── Models/                   # Plain data types
+    ├── Services/                 # Disk, scanning, persistence (no UI)
+    ├── Player/                   # MusicPlayer: the app's state + behaviour
+    ├── Theme/                    # Design tokens, styles, glass surfaces
+    ├── Components/               # Reusable views used by several screens
+    ├── Features/                 # One folder per screen / area of the UI
+    └── Support/                  # Small cross-cutting helpers
 ```
 
-## Features
+### File by file
 
-- **Playlists from subfolders** — each immediate subfolder of the chosen root is a playlist; "All Songs" is the default virtual playlist.
-- **Sidebar navigation** — Library / Settings, plus the playlist list with song counts. Selected playlist is persisted across launches.
-- **Recursive scan** — mp3, m4a, wav, aac, flac, aiff, aif.
-- **Playback** — play / pause / next / previous, seek bar, volume slider, auto-advance through the queue, stop at end.
-- **Spacebar play/pause** — global, skipped when a text field has focus.
-- **Larger song titles** — 17pt semibold in the song list for readability.
-- **Embedded album artwork + ID3 metadata** — title, artist, album. Artwork loads lazily on first play.
-- **Auto-detect folder changes** — FSEvents watcher rescans when songs are added or removed while the app runs.
-- **Library cache** — folder + scanned songs survive relaunch (JSON in `~/Library/Application Support/myTunes/library.json`).
-- **Dark mode (default) + light mode** — toggle in Settings.
-- **Settings page** — Appearance, Library (folder, song / playlist counts, auto-detect toggle, Rescan / Choose Folder / Forget Library), Keyboard, Audio, Features, About.
+| Folder | File | What's in it |
+|---|---|---|
+| **App** | `MyTunesApp.swift` | `@main`, the `WindowGroup` |
+| | `ContentView.swift` | Root layout: sidebar · selected screen · player bar. Owns `MusicPlayer` and appearance prefs |
+| | `NavItem.swift` | The screens: `.library`, `.queue`, `.settings` |
+| **Models** | `Song.swift` | `Song` model (Codable, equality by URL, `relocated(to:)`). No artwork: see `ArtworkCache` |
+| | `Song+Metadata.swift` | Reading title / artist / album / duration / artwork from files (AVFoundation) |
+| | `FolderNode.swift` | One node of the sidebar folder tree |
+| | `AudioFormat.swift` | Supported extensions: mp3, m4a, wav, aac, flac, aiff, aif |
+| **Services** | `LibraryScanner.swift` | Recursive folder scan → sorted song + folder URLs |
+| | `LibraryStore.swift` | JSON library cache at `~/Library/Application Support/myTunes/library.json` |
+| | `URLOrderStore.swift` | Saves/loads `[URL: [URL]]` orderings in UserDefaults |
+| | `ArtworkCache.swift` | In-memory album-art cache; each `ArtworkView` loads its own image |
+| | `FolderWatcher.swift` | FSEvents wrapper; fires when the music folder changes |
+| | `FileManager+Library.swift` | `uniqueDestination`, dir/file checks, `URL.isInside` / `isSameOrInside` |
+| **Player** | `MusicPlayer.swift` | Published state, stored properties, `init` |
+| | `+Playback.swift` | play / pause / next / previous / stop / seek, progress timer, auto-advance |
+| | `+Queue.swift` | add / remove / reorder / clear the queue |
+| | `+Library.swift` | choose folder, initial load, rescan, forget, start/stop watching |
+| | `+Browsing.swift` | `displayedSongs`, folder `tree`, `orderedChildren` |
+| | `+Ordering.swift` | custom folder order and song order |
+| | `+FileOperations.swift` | create folder, move song, delete song/folder (to Trash) |
+| | `+Persistence.swift` | UserDefaults reads/writes + `saveSnapshot()` |
+| **Theme** | `Theme.swift` | Palette, radii (`Theme.R`), semantic colours, `Animation.listReorder` |
+| | `ThemeStyle.swift` | Solid / glass styles per scheme + `\.themeStyle` environment value |
+| | `ThemedSurface.swift` | `.themedSurface(_:scheme:)` modifier (solid colour or blurred glass) |
+| | `Squircle.swift` | Continuous-corner shape + `.squircle` / `.squircleStroke` / `.squircleClip` |
+| **Components** | `SongRow.swift` | Big song row + `SongListHeader` (`# TITLE DURATION`) |
+| | `SongContextMenu.swift` | Shared right-click menu for songs (Library, Search, Sidebar) |
+| | `ArtworkView.swift`, `AppLogo.swift`, `IconBadge.swift` | Images and icons |
+| | `ChromeButton.swift`, `ButtonStyles.swift`, `SquircleSegmented.swift` | Controls |
+| **Features/Sidebar** | `SidebarView.swift` | Header, nav, Choose Folder, folder tree, New Folder prompt |
+| | `NavRow.swift`, `FolderTreeNodeView.swift`, `SidebarSongRow.swift` | Sidebar rows; the tree handles drag & drop |
+| **Features/Library** | `LibraryView.swift` | Search bar + song list of the selected folder |
+| | `LibraryHeaderView.swift` | Large artwork / "Now Playing" header |
+| **Features/Search** | `SearchBar.swift`, `SearchResultsView.swift` | Search field and whole-library results |
+| **Features/Queue** | `QueueView.swift` | Up Next list with its own context menu |
+| **Features/PlayerBar** | `PlayerBar.swift`, `PlayPauseButton.swift` | Bottom transport bar |
+| **Features/Settings** | `SettingsView.swift` | Composes the sections |
+| | `SettingsComponents.swift` | `SettingsGroup`, `SettingsRow`, `SettingsInfoRow`, `SettingsDivider`, `SettingsButtonRow`, `Keycap` |
+| | `Sections/*.swift` | Appearance, Library, Playback, and the read-only Keyboard / Audio / Features / About groups |
+| **Support** | `PreferenceKeys.swift` | **Every** UserDefaults / `@AppStorage` key |
+| | `WindowEventMonitors.swift` | Spacebar play/pause, Esc / click-away to unfocus text fields |
+| | `Alerts.swift` | `confirmTrash(...)` dialog |
+| | `TimeFormatting.swift` | `TimeInterval.formattedDuration` → `m:ss` |
 
-## Architecture notes
+## Architecture
 
-- `Playlist` is a small struct in `MusicPlayer.swift` (folder URL + display name); playlists are derived from `songs` by `recomputePlaylists()`.
-- `selectedPlaylistName: String` drives the UI selection; empty string means "All Songs". Persisted in `UserDefaults` under `selectedPlaylistName`.
-- `displayedSongs` filters the master `songs` array by playlist folder prefix.
-- `playbackQueue` is separate from `songs` — captured at the moment the user hits play. This way, switching playlists mid-play doesn't disrupt auto-advance.
-- Spacebar handling uses `NSEvent.addLocalMonitorForEvents` (keyCode 49), skipping events when the first responder is `NSText` or `NSTextView`.
+```
+Views (Features/, Components/)
+   │  observe @Published state, call methods
+   ▼
+MusicPlayer (Player/)  ── @MainActor ObservableObject, single source of truth
+   │  uses
+   ▼
+Services (Services/) + Models (Models/)  ── no SwiftUI, no app state
+```
 
-## Brand palette (`Theme.swift`)
+- **One state object.** `ContentView` creates a single `MusicPlayer` and passes it down. Views never touch `FileManager`, `AVAudioPlayer` or `UserDefaults` directly (except `@AppStorage` for pure UI prefs).
+- **`MusicPlayer` is split by concern into extensions** (`MusicPlayer+X.swift`). Swift's `private` is file-scoped, so the few stored properties shared between extensions (`audioPlayer`, `progressTimer`, `folderWatcher`) are `internal` and documented as "not for views". Helpers used by only one extension stay `private` there.
+- **Services are pure and stateless** (`enum` namespaces / small classes). They're the place to add tests first.
+- **Theme is passed explicitly.** Views take a `scheme: ColorScheme` and ask `Theme` for semantic colours. The solid/glass `ThemeStyle` flows through the environment and is read by `.themedSurface`.
+
+### Key behaviours
+
+- **Folders.** `folders` holds every subfolder at any depth. `tree` builds a `FolderNode` hierarchy for the sidebar; child order is the user's saved `folderOrder[parent]`, then the rest alphabetically.
+- **Selection.** `selectedFolderURL == nil` means "All Songs". `displayedSongs` = songs under the selected folder (recursive), with `songOrder[displayedScopeKey]` applied.
+- **Queue vs. library.** `playbackQueue` is a snapshot taken when the user hits play, so browsing elsewhere mid-play doesn't disturb auto-advance. Queue edits keep `currentIndex` on the same song.
+- **Startup.** The cached `library.json` is shown immediately, then `rescan()` refreshes it from disk (reusing known metadata, reading tags only for new files) and the folder watcher starts.
+- **Artwork** lives outside `MusicPlayer`. `ArtworkView(url:size:)` asks `ArtworkCache` for its own image, so loading a cover redraws only that one view. Each file is read once per launch (in the background) and kept in memory. **Don't put artwork back into `songs`**: every write to a `@Published` array redraws the whole window, and doing that once per cover is what made artwork slow.
+- **Drag & drop** (in `FolderTreeNodeView`). Dropping a sibling folder reorders it; dropping a song or Finder audio file moves the file on disk (`moveSong`), with " (n)" suffixes on name clashes.
+- **Deletes** go to the Trash after a `confirmTrash` prompt, and clean up the queue, selection and saved orders.
+- **Keyboard.** `NSEvent` local monitors (key code 49 = Space, 53 = Esc), skipped while a text field has focus.
+
+### Persisted data (treat as a stable contract)
+
+| Where | Key / file | Contents |
+|---|---|---|
+| UserDefaults | `colorScheme` | `"dark"` / `"light"` |
+| | `darkThemeStyle`, `lightThemeStyle` | `ThemeStyle.rawValue` |
+| | `selectedFolderURL` | path, `""` = All Songs |
+| | `folderOrder`, `songOrder` | `[String: [String]]` of paths |
+| | `defaultVolume` | `Double` 0…1 |
+| App Support | `myTunes/library.json` | `{ folderURL, songs: [{id, title, artist, album, duration}] }` |
+
+Renaming a key or changing a `Codable` shape silently resets users' data. Add new keys to `PreferenceKeys` rather than renaming existing ones.
+
+## Where do I put…?
+
+| Adding… | Put it in |
+|---|---|
+| A new screen | `Features/<Name>/`, add a case to `NavItem`, a `NavRow` in `SidebarView`, a branch in `ContentView` |
+| A new player capability (e.g. shuffle) | A new `Player/MusicPlayer+<Concern>.swift` extension; state goes in `MusicPlayer.swift` |
+| File-system / parsing logic | `Services/` (keep it free of SwiftUI and `MusicPlayer`) |
+| A view used by 2+ screens | `Components/` |
+| A colour, radius or animation | `Theme/Theme.swift` |
+| A setting | A `Features/Settings/Sections/` file + a key in `PreferenceKeys` |
+
+**Conventions:** one primary type per file, named after the file; extensions named `Type+Concern.swift`; a `///` doc comment on every type; `// MARK: -` to group sections in longer files; keep files under ~200 lines, and split by concern when one grows past that.
+
+## Brand palette (`Theme/Theme.swift`)
 
 - Navy `rgb(26, 50, 99)`
 - Slate `rgb(84, 119, 146)`
-- Amber `rgb(250, 185, 91)` ← accent
+- Amber `rgb(250, 185, 91)`: accent (dark)
+- Coffee `rgb(78, 52, 36)`: accent (light)
 - Cream `rgb(232, 226, 219)`
-
-## Known warning
-
-One Swift 6 forward-compat warning: `NSImage?` not `Sendable` across actor boundaries in `MusicPlayer.loadArtworkIfNeeded`. Not an error in Swift 5 mode — compiles cleanly. Fix later by wrapping `NSImage` in `@unchecked Sendable` or transferring `Data` instead and constructing `NSImage` on the main actor.
 
 ## Open ideas
 
-- **App icon** — generate a 1024×1024 PNG (music-note + navy/slate/amber gradient), convert with `iconutil` to `AppIcon.icns`, drop into `myTunes.app/Contents/Resources/`, add `CFBundleIconFile = AppIcon` to `Info.plist`.
+- **Unit tests** — add a `myTunesTests` target covering `LibraryScanner`, `URLOrderStore`, `FileManager+Library` and the queue/ordering logic (needs full Xcode for XCTest).
 - **Shuffle / repeat**
-- **Search box**
 - **Persist last-played song + position** in `LibraryStore.Snapshot`.
-- **Recently played** virtual playlist.
+- **Recently played** virtual folder.
