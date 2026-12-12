@@ -38,7 +38,7 @@ myTunes/
 | Folder | File | What's in it |
 |---|---|---|
 | **App** | `MyTunesApp.swift` | `@main`, the `WindowGroup` |
-| | `ContentView.swift` | Root layout: sidebar · selected screen · player bar. Owns `MusicPlayer` and appearance prefs |
+| | `ContentView.swift` | Root layout: sidebar · selected screen · player bar, or the full-window welcome guide until it is finished. Owns `MusicPlayer` and appearance prefs |
 | | `NavItem.swift` | The screens: `.library`, `.queue`, `.settings` |
 | **Models** | `Song.swift` | `Song` model (Codable, equality by URL, `relocated(to:)`). No artwork: see `ArtworkCache` |
 | | `Song+Metadata.swift` | Reading title / artist / album / duration / artwork from files (AVFoundation) |
@@ -66,9 +66,11 @@ myTunes/
 | | `SongContextMenu.swift` | Shared right-click menu for songs (Library, Search, Sidebar) |
 | | `ArtworkView.swift`, `AppLogo.swift`, `IconBadge.swift` | Images and icons |
 | | `ChromeButton.swift`, `ButtonStyles.swift`, `SquircleSegmented.swift` | Controls |
+| **Features/Onboarding** | `OnboardingView.swift` | First-run welcome guide: Welcome → choose music folder → how it works → ready. Skippable |
 | **Features/Sidebar** | `SidebarView.swift` | Header, nav, Choose Folder, folder tree, New Folder prompt |
 | | `NavRow.swift`, `FolderTreeNodeView.swift`, `SidebarSongRow.swift` | Sidebar rows; the tree handles drag & drop |
 | **Features/Library** | `LibraryView.swift` | Search bar + song list of the selected folder |
+| | (in `LibraryView.swift`) `NoLibraryPrompt` | Empty state with Choose Music Folder / Show Welcome Guide |
 | | `LibraryHeaderView.swift` | Large artwork / "Now Playing" header |
 | **Features/Search** | `SearchBar.swift`, `SearchResultsView.swift` | Search field and whole-library results |
 | **Features/Queue** | `QueueView.swift` | Up Next list with its own context menu |
@@ -107,6 +109,7 @@ Services (Services/) + Models (Models/)  ── no SwiftUI, no app state
 - **Artwork** lives outside `MusicPlayer`. `ArtworkView(url:size:)` asks `ArtworkCache` for its own image, so loading a cover redraws only that one view. Each file is read once per launch (in the background) and kept in memory. **Don't put artwork back into `songs`**: every write to a `@Published` array redraws the whole window, and doing that once per cover is what made artwork slow.
 - **Drag & drop** (in `FolderTreeNodeView`). Dropping a sibling folder reorders it; dropping a song or Finder audio file moves the file on disk (`moveSong`), with " (n)" suffixes on name clashes.
 - **Deletes** go to the Trash after a `confirmTrash` prompt, and clean up the queue, selection and saved orders.
+- **Welcome guide.** Shown while `hasCompletedOnboarding` is `false`. Finishing or skipping sets it to `true`; Settings → Library → Show Guide (and the empty Library prompt) set it back to `false`. Users who already have a library when the app starts are marked as done, so upgraders never see it.
 - **Keyboard.** `NSEvent` local monitors (key code 49 = Space, 53 = Esc), skipped while a text field has focus.
 
 ### Persisted data (treat as a stable contract)
@@ -118,6 +121,7 @@ Services (Services/) + Models (Models/)  ── no SwiftUI, no app state
 | | `selectedFolderURL` | path, `""` = All Songs |
 | | `folderOrder`, `songOrder` | `[String: [String]]` of paths |
 | | `defaultVolume` | `Double` 0…1 |
+| | `hasCompletedOnboarding` | `Bool`, welcome guide finished or skipped |
 | App Support | `myTunes/library.json` | `{ folderURL, songs: [{id, title, artist, album, duration}] }` |
 
 Renaming a key or changing a `Codable` shape silently resets users' data. Add new keys to `PreferenceKeys` rather than renaming existing ones.

@@ -10,7 +10,7 @@
 
 *Point it at a folder. Hit play. That's it.*
 
-![Version](https://img.shields.io/badge/version-2.0.0-f5b041) ![macOS](https://img.shields.io/badge/macOS-13%2B-1f2a44) ![SwiftUI](https://img.shields.io/badge/built%20with-SwiftUI-orange)
+![Version](https://img.shields.io/badge/version-2.1.0-f5b041) ![macOS](https://img.shields.io/badge/macOS-13%2B-1f2a44) ![SwiftUI](https://img.shields.io/badge/built%20with-SwiftUI-orange)
 
 <br />
 
@@ -85,6 +85,7 @@ myTunes wins by **not trying to be everything**. It is a player, and only a play
 ## Features at a glance
 
 - **Folders become playlists, automatically.** Every subfolder inside the root you pick is a playlist. Drop a new folder of MP3s into your Music directory and it shows up — no tagging, no importing, no syncing.
+- **Welcome guide for new users.** A short full-window guide on first launch helps you pick your music folder (click or drag it in) and shows how myTunes works. Skip it any time, and replay it from Settings → Library. *(New in 2.1)*
 - **Beautiful native UI.** Built with SwiftUI for macOS 13+. Buttery scrolling, real animations, system-quality typography, full Retina support.
 - **Dark and light themes, five styles.** Graphite Glass, Blue Glass, and Blue in dark mode; Frost Glass and Cream in light mode. Switch any time. *(New in 2.0)*
 - **Up Next queue.** Add songs to the queue, reorder them, and remove them from a dedicated Queue view. *(New in 2.0)*
@@ -103,10 +104,10 @@ myTunes wins by **not trying to be everything**. It is a player, and only a play
 
 ## Ridiculously easy to use
 
-There is no onboarding flow. There is no tutorial. There is barely a learning curve. Here is the entire user manual:
+There is barely a learning curve. On first launch a short welcome guide walks you through it, or skip it and go straight in. Here is the entire user manual:
 
 1. **Open myTunes.**
-2. **Click "Choose Folder"** and pick the directory where your music lives.
+2. **Choose your music folder**, in the welcome guide or with "Choose Folder" in the sidebar.
 3. **Press play.**
 
 That's it. Subfolders become playlists. Files become songs. Artwork appears. The spacebar pauses. Volume slides. The bottom bar shows what's playing. You already know how to use it.
@@ -128,7 +129,7 @@ open myTunes.app
 
 **Requires:** macOS 13.0 (Ventura) or later.
 
-After launch, click **Choose Folder** in the sidebar and pick the folder where your music lives. myTunes will scan it, build your playlists from the subfolders, and you're listening within seconds.
+On first launch, the welcome guide asks for the folder where your music lives (or skip it and click **Choose Folder** in the sidebar later). myTunes will scan it, build your playlists from the subfolders, and you're listening within seconds.
 
 ---
 

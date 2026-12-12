@@ -51,6 +51,6 @@ struct LibraryHeaderView: View {
         if player.folderURL != nil {
             return "\(player.displayedSongs.count) songs"
         }
-        return "Use the sidebar to choose your music folder"
+        return "Choose a music folder to see your songs here"
     }
 }

@@ -41,6 +41,7 @@ struct FeaturesSettingsSection: View {
     let scheme: ColorScheme
 
     private static let features: [(icon: String, text: String)] = [
+        ("sparkles", "Welcome guide to set up your library"),
         ("folder.fill", "Expandable folder tree in the sidebar"),
         ("hand.draw.fill", "Drag songs between folders: files move on disk"),
         ("square.and.arrow.down.fill", "Drop audio files from Finder onto a folder"),

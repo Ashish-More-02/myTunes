@@ -17,4 +17,9 @@ enum PreferenceKeys {
 
     // Playback
     static let defaultVolume = "defaultVolume"
+
+    // Onboarding
+    /// `true` once the welcome guide has been finished or skipped. Setting it back
+    /// to `false` (Settings → Library → Show Welcome Guide) shows the guide again.
+    static let hasCompletedOnboarding = "hasCompletedOnboarding"
 }

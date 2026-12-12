@@ -43,9 +43,51 @@ struct LibraryView: View {
                         .font(.title3)
                         .foregroundColor(Theme.secondaryText(scheme))
                         .padding(32)
+                } else if !player.isLoading {
+                    NoLibraryPrompt(player: player, scheme: scheme)
+                        .padding(.horizontal, 32)
                 }
             }
         }
+    }
+}
+
+/// Shown on the Library screen when no music folder has been chosen yet,
+/// e.g. after the user skipped the welcome guide.
+private struct NoLibraryPrompt: View {
+    @ObservedObject var player: MusicPlayer
+    let scheme: ColorScheme
+    @AppStorage(PreferenceKeys.hasCompletedOnboarding) private var hasCompletedOnboarding = false
+
+    var body: some View {
+        VStack(spacing: 16) {
+            IconBadge(systemName: "folder.fill.badge.plus", color: .blue, size: 56)
+            Text("No music folder yet")
+                .font(.system(size: 22, weight: .bold))
+                .foregroundColor(Theme.text(scheme))
+            Text("Choose the folder on your Mac where you keep your music. myTunes will find every song inside it, including in subfolders.")
+                .font(.system(size: 14))
+                .foregroundColor(Theme.secondaryText(scheme))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 440)
+            HStack(spacing: 10) {
+                Button("Show Welcome Guide") {
+                    withAnimation(.easeInOut(duration: 0.25)) { hasCompletedOnboarding = false }
+                }
+                .buttonStyle(SquircleButtonStyle(variant: .tinted, scheme: scheme))
+                Button {
+                    player.pickFolder()
+                } label: {
+                    Label("Choose Music Folder…", systemImage: "folder")
+                }
+                .buttonStyle(SquircleButtonStyle(variant: .prominent, scheme: scheme))
+            }
+            .padding(.top, 4)
+        }
+        .padding(36)
+        .frame(maxWidth: .infinity)
+        .themedSurface(.panel, scheme: scheme, radius: Theme.R.xl)
+        .squircleStroke(Theme.divider(scheme), radius: Theme.R.xl)
     }
 }
 

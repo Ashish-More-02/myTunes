@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Library stats, auto-detect toggle, and Forget / Choose / Rescan actions.
+/// Library stats, auto-detect toggle, the welcome guide, and Forget / Choose / Rescan actions.
 struct LibrarySettingsSection: View {
     @ObservedObject var player: MusicPlayer
     let scheme: ColorScheme
+    @AppStorage(PreferenceKeys.hasCompletedOnboarding) private var hasCompletedOnboarding = false
 
     var body: some View {
         SettingsGroup("Library", scheme: scheme) {
@@ -26,6 +27,16 @@ struct LibrarySettingsSection: View {
                 Toggle("", isOn: $player.autoWatchEnabled)
                     .labelsHidden()
                     .toggleStyle(.switch)
+            }
+            SettingsDivider(scheme: scheme)
+            SettingsRow(icon: "sparkles", color: .purple,
+                        title: "Welcome guide",
+                        subtitle: "Walks you through choosing a music folder and using myTunes",
+                        scheme: scheme) {
+                Button("Show Guide") {
+                    withAnimation(.easeInOut(duration: 0.25)) { hasCompletedOnboarding = false }
+                }
+                .buttonStyle(SquircleButtonStyle(variant: .tinted, scheme: scheme))
             }
             SettingsDivider(scheme: scheme)
             SettingsButtonRow {
