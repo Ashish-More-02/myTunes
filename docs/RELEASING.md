@@ -174,6 +174,104 @@ gh release create "$VERSION" "myTunes-${VERSION}-macOS.zip" \
 
 ---
 
+## Worked example: releasing v3.1.0
+
+A real run-through to copy from. The change being shipped was commit `65e2dda` ("Added a update Helper"), which adds in-app updates.
+
+### 1. Pick the version
+
+```bash
+git tag --list --sort=-v:refname | head -3   # → v3.0.0 is the latest
+```
+
+A new feature that breaks nothing, so it's a **MINOR** bump: `v3.0.0` → `v3.1.0`.
+
+### 2. Bump `Info.plist`, commit, push
+
+```bash
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 3.1.0" Info.plist
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion 5" Info.plist   # was 4
+git add -A && git commit -m "Feat: Added a update Helper for mytunes app"
+git push origin master
+```
+
+(Here the bump went into the feature commit itself. A separate `Release: v3.1.0` commit works just as well.)
+
+### 3. Build, check, zip
+
+```bash
+./build_app.sh
+/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' myTunes.app/Contents/Info.plist   # → 3.1.0
+codesign --verify --deep myTunes.app && echo "signature OK"
+zip -r myTunes-v3.1.0-macOS.zip myTunes.app -x "*.DS_Store"
+open myTunes.app    # click around; Settings → About shows 3.1.0
+```
+
+### 4. Write the notes in a file
+
+Save them as `release-notes.md` (anywhere: it doesn't need committing). The format:
+
+```markdown
+myTunes 3.1 can update itself. Turn on update checks in Settings → Updates, and when a new version comes out you can install it and relaunch in one click.
+
+## New
+- **In-app updates**: Settings → Updates has a **Check Now** button and a **Check automatically** option (at launch and once a day). It's off unless you turn it on.
+- **Install and Relaunch**: downloads the update, checks it, replaces the app and reopens it.
+- **Safe fallback**: if the install can't finish, the update is saved to Downloads to drag into Applications.
+
+## Privacy
+The update check only asks GitHub for the latest version number. Nothing about you or your music is sent.
+
+## Install
+1. Download **myTunes-v3.1.0-macOS.zip** below
+2. Unzip and drag **myTunes.app** into **/Applications**
+3. First launch: **right-click → Open** to bypass Gatekeeper
+
+Requires macOS 13.0 or later.
+
+**Full changelog:** https://github.com/Ashish-More-02/myTunes/compare/v3.0.0...v3.1.0
+```
+
+How to write them:
+- **First line: why this release matters**, in one sentence.
+- **Write for users, not developers.** "Install and Relaunch reopens the app" beats "Added UpdateInstaller.swift".
+- **Fixed headings, in this order:** `## New`, `## Faster`, `## Fixes`, `## Install`. Skip any that are empty.
+- **One line per item**, starting with the **bold feature name**, then what it does and where to find it.
+- **Start from the commits** (`git log v3.0.0..HEAD --oneline`), then rewrite each one in the user's words.
+
+### 5. Tag, push the tag, create a draft release
+
+```bash
+git log -1 --oneline                       # make sure HEAD is the commit to ship
+git tag -a v3.1.0 -m "myTunes v3.1.0"
+git push origin v3.1.0
+gh release create v3.1.0 myTunes-v3.1.0-macOS.zip \
+  --title "myTunes v3.1.0" \
+  --notes-file release-notes.md \
+  --draft
+```
+
+### 6. Check the draft, then publish
+
+```bash
+gh release view v3.1.0 --web               # read it in the browser
+gh release edit v3.1.0 --draft=false       # publish: users get notified
+```
+
+### Fixing things after creating the release
+
+You don't need to recreate the release to fix its text. Edit it in place:
+
+```bash
+gh release edit v3.1.0 --title "myTunes v3.1.0: In-app updates"   # change the title
+gh release edit v3.1.0 --notes-file release-notes.md               # replace the notes
+gh release upload v3.1.0 myTunes-v3.1.0-macOS.zip --clobber         # replace the zip
+```
+
+Or on the website: open the release → pencil (✏️) icon → edit → **Update release**.
+
+---
+
 ## Gotchas worth remembering
 
 - **Tag and `Info.plist` must agree.** Installed copies of myTunes compare their own `CFBundleShortVersionString` with the newest tag on GitHub. Tag `v3.1.0` + plist `3.0.0` means the new build nags its own users to update to itself.
