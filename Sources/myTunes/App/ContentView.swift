@@ -1,11 +1,12 @@
 import SwiftUI
 
 /// The window's root layout: sidebar on the left, the selected screen on the
-/// right, and the player bar along the bottom. Owns the `MusicPlayer` and the
-/// appearance preferences, and pushes the theme style into the environment.
+/// right, and the player bar along the bottom. Owns the appearance preferences
+/// and pushes the theme style into the environment. The `MusicPlayer` is owned by
+/// `MyTunesApp`, so it outlives this window.
 /// Shows the full-window welcome guide instead until it is finished or skipped.
 struct ContentView: View {
-    @StateObject private var player = MusicPlayer()
+    @ObservedObject var player: MusicPlayer
     @AppStorage(PreferenceKeys.colorScheme) private var colorSchemeRaw: String = "dark"
     @AppStorage(PreferenceKeys.darkThemeStyle) private var darkStyleRaw: String = ThemeStyle.graphiteGlass.rawValue
     @AppStorage(PreferenceKeys.lightThemeStyle) private var lightStyleRaw: String = ThemeStyle.cream.rawValue

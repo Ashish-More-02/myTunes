@@ -49,6 +49,7 @@ struct FeaturesSettingsSection: View {
         ("magnifyingglass", "Recursive scanning across subfolders"),
         ("forward.end.fill", "Auto-advance through your queue"),
         ("shuffle", "Shuffle and repeat (all or one)"),
+        ("menubar.rectangle", "Mini player in the menu bar"),
         ("airpodspro", "Media keys, AirPods and Control Center"),
         ("clock.arrow.circlepath", "Resume where you left off"),
         ("photo.fill", "Embedded album artwork and ID3 metadata"),

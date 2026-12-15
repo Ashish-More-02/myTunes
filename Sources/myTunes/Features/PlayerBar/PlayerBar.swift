@@ -12,7 +12,7 @@ struct PlayerBar: View {
                 .frame(width: 260, alignment: .leading)
 
             VStack(spacing: 6) {
-                transportControls
+                TransportControls(player: player, scheme: scheme)
                 seekBar
             }
             .frame(maxWidth: .infinity)
@@ -43,54 +43,6 @@ struct PlayerBar: View {
         }
     }
 
-    private var transportControls: some View {
-        HStack(spacing: 14) {
-            modeButton(symbol: "shuffle", isOn: player.isShuffled,
-                       help: player.isShuffled ? "Shuffle: On" : "Shuffle: Off") {
-                player.toggleShuffle()
-            }
-
-            ChromeButton(size: 42, radius: Theme.R.md, scheme: scheme) {
-                player.previous()
-            } label: {
-                Image(systemName: "backward.fill")
-                    .font(.system(size: 20, weight: .semibold))
-            }
-
-            PlayPauseButton(player: player, scheme: scheme)
-
-            ChromeButton(size: 42, radius: Theme.R.md, scheme: scheme) {
-                player.next()
-            } label: {
-                Image(systemName: "forward.fill")
-                    .font(.system(size: 20, weight: .semibold))
-            }
-
-            modeButton(symbol: player.repeatMode.symbolName, isOn: player.repeatMode != .off,
-                       help: player.repeatMode.helpText) {
-                player.cycleRepeatMode()
-            }
-        }
-    }
-
-    /// A small shuffle / repeat toggle: accent-coloured with a dot underneath when on.
-    private func modeButton(symbol: String, isOn: Bool, help: String,
-                            action: @escaping () -> Void) -> some View {
-        ChromeButton(size: 34, radius: Theme.R.md, scheme: scheme, action: action) {
-            VStack(spacing: 2) {
-                Image(systemName: symbol)
-                    .font(.system(size: 15, weight: .semibold))
-                Circle()
-                    .frame(width: 4, height: 4)
-                    .opacity(isOn ? 1 : 0)
-            }
-            .foregroundColor(isOn ? Theme.accent(scheme) : Theme.secondaryText(scheme))
-            .offset(y: 3)
-        }
-        .help(help)
-        .accessibilityLabel(help)
-    }
-
     private var seekBar: some View {
         SeekBar(
             progress: player.progress,
@@ -113,38 +65,6 @@ struct PlayerBar: View {
             ), in: 0...1)
             .tint(Theme.text(scheme))
             .frame(width: 100)
-        }
-    }
-}
-
-/// The position slider and times. The only view that observes `PlaybackProgress`,
-/// so playback ticks redraw just this, not the rest of the app.
-private struct SeekBar: View {
-    @ObservedObject var progress: PlaybackProgress
-    /// Length of the current song; `nil` with nothing loaded.
-    let duration: TimeInterval?
-    let scheme: ColorScheme
-    let onSeek: (TimeInterval) -> Void
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Text(progress.currentTime.formattedDuration)
-                .font(.caption2.monospacedDigit())
-                .foregroundColor(Theme.secondaryText(scheme))
-                .frame(width: 40, alignment: .trailing)
-            Slider(
-                value: Binding(
-                    get: { progress.currentTime },
-                    set: { onSeek($0) }
-                ),
-                in: 0...max(0.01, duration ?? 0.01)
-            )
-            .tint(Theme.accent(scheme))
-            .disabled(duration == nil)
-            Text((duration ?? 0).formattedDuration)
-                .font(.caption2.monospacedDigit())
-                .foregroundColor(Theme.secondaryText(scheme))
-                .frame(width: 40, alignment: .leading)
         }
     }
 }

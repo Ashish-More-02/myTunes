@@ -1,13 +1,15 @@
 import SwiftUI
 
-/// The default volume applied at launch, with save/apply shortcuts, and the
-/// "Resume where you left off" toggle.
+/// The default volume applied at launch, with save/apply shortcuts, plus the
+/// "Resume where you left off" and menu-bar player toggles.
 struct PlaybackSettingsSection: View {
     @ObservedObject var player: MusicPlayer
     let scheme: ColorScheme
 
     /// Read by `MusicPlayer.loadDefaultVolume()` at launch.
     @AppStorage(PreferenceKeys.defaultVolume) private var defaultVolume: Double = 0.8
+    /// Read by `MyTunesApp` to insert / remove the menu-bar player.
+    @AppStorage(PreferenceKeys.showMenuBarPlayer) private var showMenuBarPlayer = true
 
     var body: some View {
         SettingsGroup("Playback", scheme: scheme) {
@@ -30,6 +32,15 @@ struct PlaybackSettingsSection: View {
                         subtitle: "Reopens your queue and last song at the same spot, paused",
                         scheme: scheme) {
                 Toggle("", isOn: $player.resumePlaybackEnabled)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+            }
+            SettingsDivider(scheme: scheme)
+            SettingsRow(icon: "menubar.rectangle", color: .blue,
+                        title: "Menu bar player",
+                        subtitle: "Control playback from the menu bar, even with the window closed",
+                        scheme: scheme) {
+                Toggle("", isOn: $showMenuBarPlayer)
                     .labelsHidden()
                     .toggleStyle(.switch)
             }

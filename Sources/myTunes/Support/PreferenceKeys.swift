@@ -23,6 +23,8 @@ enum PreferenceKeys {
     static let repeatMode = "repeatMode"
     /// `Bool`, default `true`: restore the queue and position at launch (`playback.json`).
     static let resumePlaybackEnabled = "resumePlaybackEnabled"
+    /// `Bool`, default `true`: show the mini player in the menu bar.
+    static let showMenuBarPlayer = "showMenuBarPlayer"
 
     // Onboarding
     /// `true` once the welcome guide has been finished or skipped. Setting it back
