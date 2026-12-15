@@ -1,6 +1,6 @@
 # myTunes — Developer Guide
 
-A SwiftUI macOS music player. Point it at a folder, get a clean, native player with a folder tree, queue, artwork, and keyboard shortcuts. **Bring Your Own Music**: offline only, no network, no telemetry.
+A SwiftUI macOS music player. Point it at a folder, get a clean, native player with a folder tree, queue, artwork, and keyboard shortcuts. **Bring Your Own Music**: works fully offline, no telemetry. The only network request is the optional update check (see *Update check* below).
 
 ## Quick start
 
@@ -18,8 +18,8 @@ Requires macOS 13.0 or later. Plain Swift Package (no Xcode project); SwiftPM pi
 ```
 myTunes/
 ├── Package.swift                 # Swift Package, executable target "myTunes"
-├── Info.plist                    # Bundle metadata for the .app
-├── build_app.sh                  # Release build → myTunes.app (+ AppIcon.icns)
+├── Info.plist                    # Bundle metadata for the .app (version: keep in step with the release tag)
+├── build_app.sh                  # Release build → myTunes.app (+ AppIcon.icns), ad-hoc signed
 ├── assets/                       # App icon source + screenshots
 ├── docs/RELEASING.md             # How to cut a GitHub release
 └── Sources/myTunes/
@@ -37,7 +37,7 @@ myTunes/
 
 | Folder | File | What's in it |
 |---|---|---|
-| **App** | `MyTunesApp.swift` | `@main`: owns the single `MusicPlayer`; the main `WindowGroup` and the menu-bar `MenuBarExtra` |
+| **App** | `MyTunesApp.swift` | `@main`: owns the single `MusicPlayer` and `UpdateState`; the main `WindowGroup`, the Features `Window`, the menu-bar `MenuBarExtra`, and the Check for Updates… menu command |
 | | `ContentView.swift` | Root layout: sidebar · selected screen · player bar, or the full-window welcome guide until it is finished. Owns appearance prefs |
 | | `NavItem.swift` | The screens: `.library`, `.queue`, `.settings` |
 | **Models** | `Song.swift` | `Song` model (Codable, equality by URL, `relocated(to:)`). No artwork: see `ArtworkCache` |
@@ -51,6 +51,8 @@ myTunes/
 | | `URLOrderStore.swift` | Saves/loads `[URL: [URL]]` orderings in UserDefaults |
 | | `ArtworkCache.swift` | In-memory album-art cache; each `ArtworkView` loads its own image |
 | | `FolderWatcher.swift` | FSEvents wrapper; fires when the music folder changes |
+| | `UpdateChecker.swift` | `AppVersion` (parse + compare `v3.1.0`) and the GitHub `/releases/latest` fetch. The app's only network code, with `UpdateInstaller` |
+| | `UpdateInstaller.swift` | Install and Relaunch: download the release zip (with progress), unzip with `ditto`, verify bundle id + version + code signature, then a helper shell script swaps the bundle after the app quits and reopens it. Fallback: save to `~/Downloads` |
 | | `FileManager+Library.swift` | `myTunesSupportDirectory`, `uniqueDestination`, dir/file checks, `URL.isInside` / `isSameOrInside` |
 | **Player** | `MusicPlayer.swift` | Published state, stored properties, `init` |
 | | `+Playback.swift` | play / pause / resume / next / previous / stop / seek, progress timer, auto-advance + repeat |
@@ -85,7 +87,11 @@ myTunes/
 | | `MenuBarIcon.swift` | The menu-bar icon: rounded square with a cut-out music note (template image, drawn once) |
 | **Features/Settings** | `SettingsView.swift` | Composes the sections |
 | | `SettingsComponents.swift` | `SettingsGroup`, `SettingsRow`, `SettingsInfoRow`, `SettingsDivider`, `SettingsButtonRow`, `Keycap` |
-| | `Sections/*.swift` | Appearance, Library, Playback, and the read-only Keyboard / Audio / Features / About groups |
+| | `Sections/*.swift` | In order: Updates, Appearance, Library, Playback, and the read-only Keyboard / Audio / About groups |
+| | `FeaturesWindowView.swift` | The feature list, in its own `Window` scene (id `features`), opened by the ⓘ button at the bottom of Settings |
+| **Features/Updates** | `UpdateState.swift` | `@MainActor` state for the update check (status, opt-in daily auto-check, skipped version, app-menu alert). Owned by `MyTunesApp` |
+| | `UpdateState+Install.swift` | `install(_:)`: picks Install and Relaunch / Download / View on GitHub and drives `installPhase` |
+| | `UpdateNoticeView.swift` | "Update available" card at the bottom of the sidebar; click to install, shows progress |
 | **Support** | `PreferenceKeys.swift` | **Every** UserDefaults / `@AppStorage` key |
 | | `WindowEventMonitors.swift` | Spacebar play/pause, Esc / click-away to unfocus text fields |
 | | `Alerts.swift` | `confirmTrash(...)` dialog |
@@ -125,6 +131,9 @@ Services (Services/) + Models (Models/)  ── no SwiftUI, no app state
 - **Now Playing** (`+NowPlaying`). macOS sends media keys, AirPods taps and Control Center controls to the app that last published Now Playing info, so `refreshNowPlaying()` runs on every play / pause / seek / song change / stop. It is not called per progress tick: the system extrapolates the position from the playback rate. Artwork is added once `ArtworkCache` has it.
 - **Resume where you left off** (`+Resume`, Settings → Playback toggle, on by default). The queue, current song and position are saved to `playback.json` on song change, pause, stop, quit and every ~10 s while playing (`PlaybackStateStore` skips unchanged writes). At launch, after the cached library is shown, the queue is rebuilt from `songs` (missing files dropped) and the song is loaded **paused** at its position. Turning the toggle off deletes the file.
 - **Menu-bar player** (`Features/MenuBar`, Settings → Playback toggle, on by default). A `MenuBarExtra` (`.window` style) built from the same `TransportControls` and `SeekBar` as the player bar. "Open myTunes" brings the main window forward, or reopens it the way a Dock-icon click does. **Don't give the `WindowGroup` an `id`**: macOS saves the window size under a key derived from it (`myTunes.ContentView-1-AppWindow-1`), so changing it resets every user's window size.
+- **Update check** (`UpdateChecker` + `UpdateState`). Settings → Updates → Check Now, or myTunes → Check for Updates… (answers with an alert). It GETs `api.github.com/repos/Ashish-More-02/myTunes/releases/latest` (unauthenticated, ephemeral session, no identifiers) and compares `tag_name` with `CFBundleShortVersionString`. Drafts and pre-releases are never returned, so they don't prompt anyone. "Check automatically" is **off by default**; when on, it checks at launch, then whenever 24 h have passed since the last *successful* check (saved in `lastUpdateCheck`; looked at hourly and on wake, because `Task.sleep` doesn't count time the Mac is asleep). A check already in flight is shared (the menu command waits for it), and none runs while an update installs. The found release is kept while a later check runs or fails, so the install UI never disappears. A newer release shows a card in the sidebar (click to install; × hides it until the next version), an **Install and Relaunch** row in Settings, and the same button in the menu alert.
+  - **Installing** (`UpdateInstaller`): downloads the release's `*-macOS.zip` asset into a temp folder on the app's disk, unzips it, and refuses it unless the bundle id and `CFBundleShortVersionString` match the release and the code signature is intact (`SecStaticCodeCheckValidity`, strict; `build_app.sh` signs ad-hoc). If the running app is ever signed with a Developer ID, the update must carry the same team id. A detached `/bin/bash` script then waits (up to 60 s) for the app's pid to exit (if it doesn't, it gives up without touching the app), moves the old bundle aside, moves the new one in (restoring the old one if that fails), `open`s it and deletes the temp folder. `URLSession` downloads aren't quarantined, so there's no Gatekeeper prompt.
+  - **Fallbacks:** if the app can't replace itself (not writable, or run from a read-only *App Translocation* copy, i.e. opened straight from Downloads), the button reads **Download** and the new app is saved to `~/Downloads/myTunes X.Y.Z/` and shown in Finder; the button then reads **Show in Finder**. A release without a zip asset just opens its page. `UpdateState` is separate from `MusicPlayer` so update checks never redraw the player.
 - **Keyboard.** `NSEvent` local monitors (key code 49 = Space, 53 = Esc), skipped while a text field has focus.
 
 ### Persisted data (treat as a stable contract)
@@ -141,6 +150,9 @@ Services (Services/) + Models (Models/)  ── no SwiftUI, no app state
 | | `resumePlaybackEnabled` | `Bool`, missing = `true` |
 | | `showMenuBarPlayer` | `Bool`, missing = `true` |
 | | `hasCompletedOnboarding` | `Bool`, welcome guide finished or skipped |
+| | `autoCheckForUpdates` | `Bool`, missing = `false` |
+| | `skippedUpdateVersion` | release tag whose sidebar notice was dismissed, e.g. `"v3.1.0"` |
+| | `lastUpdateCheck` | `Date` of the last successful update check |
 | App Support | `myTunes/library.json` | `{ folderURL, songs: [{id, title, artist, album, duration}] }` |
 | | `myTunes/playback.json` | `{ queue: [URL], unshuffledQueue: [URL], currentURL, position }` |
 

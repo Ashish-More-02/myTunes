@@ -9,6 +9,8 @@ struct MyTunesApp: App {
     /// need to observe it, and `@StateObject` would rebuild every scene each time
     /// the player publishes. The views below observe it themselves.
     @State private var player = MusicPlayer()
+    /// Update-check state, shared by the window and the app menu. `@State` for the same reason.
+    @State private var updates = UpdateState()
     @AppStorage(PreferenceKeys.showMenuBarPlayer) private var showMenuBarPlayer = true
 
     init() {
@@ -20,9 +22,19 @@ struct MyTunesApp: App {
 
     var body: some Scene {
         WindowGroup("myTunes") {
-            ContentView(player: player)
+            ContentView(player: player, updates: updates)
         }
         .windowResizability(.contentMinSize)
+        .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") { updates.checkFromMenu() }
+            }
+        }
+
+        Window("Features", id: FeaturesWindowView.windowID) {
+            FeaturesWindowView()
+        }
+        .windowResizability(.contentSize)
 
         MenuBarExtra(isInserted: $showMenuBarPlayer) {
             MenuBarPlayerView(player: player)

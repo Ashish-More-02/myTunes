@@ -1,6 +1,7 @@
 import SwiftUI
 
-// Read-only informational settings groups: Keyboard, Audio, Features and About.
+// Read-only informational settings groups: Keyboard, Audio and About.
+// The feature list lives in its own window: see `FeaturesWindowView`.
 
 struct KeyboardSettingsSection: View {
     let scheme: ColorScheme
@@ -33,49 +34,6 @@ struct AudioSettingsSection: View {
             SettingsDivider(scheme: scheme)
             SettingsInfoRow(icon: "slider.horizontal.3", color: .gray, title: "Sample rate / bit depth",
                             value: "Inherited from source file", scheme: scheme)
-        }
-    }
-}
-
-struct FeaturesSettingsSection: View {
-    let scheme: ColorScheme
-
-    private static let features: [(icon: String, text: String)] = [
-        ("sparkles", "Welcome guide to set up your library"),
-        ("folder.fill", "Expandable folder tree in the sidebar"),
-        ("hand.draw.fill", "Drag songs between folders: files move on disk"),
-        ("square.and.arrow.down.fill", "Drop audio files from Finder onto a folder"),
-        ("folder.fill.badge.plus", "Create and reorder folders inline"),
-        ("magnifyingglass", "Recursive scanning across subfolders"),
-        ("forward.end.fill", "Auto-advance through your queue"),
-        ("shuffle", "Shuffle and repeat (all or one)"),
-        ("menubar.rectangle", "Mini player in the menu bar"),
-        ("airpodspro", "Media keys, AirPods and Control Center"),
-        ("clock.arrow.circlepath", "Resume where you left off"),
-        ("photo.fill", "Embedded album artwork and ID3 metadata"),
-        ("playpause.fill", "Play, pause, previous, next, seek and volume"),
-        ("keyboard.fill", "Spacebar for quick play / pause"),
-        ("eye.fill", "Watches your folder for new songs"),
-        ("externaldrive.fill", "Remembers your library across launches"),
-        ("circle.lefthalf.filled", "Dark and light themes with glass styles"),
-        ("lock.fill", "Offline only: no network, no telemetry")
-    ]
-
-    var body: some View {
-        SettingsGroup("Features", scheme: scheme) {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 20), GridItem(.flexible())],
-                      alignment: .leading, spacing: 14) {
-                ForEach(Self.features, id: \.text) { f in
-                    HStack(spacing: 12) {
-                        IconBadge(systemName: f.icon, color: .green, size: 24)
-                        Text(f.text)
-                            .font(.system(size: 14))
-                            .foregroundColor(Theme.text(scheme))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            .padding(.vertical, 16)
         }
     }
 }

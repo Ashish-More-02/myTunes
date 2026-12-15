@@ -26,6 +26,14 @@ enum PreferenceKeys {
     /// `Bool`, default `true`: show the mini player in the menu bar.
     static let showMenuBarPlayer = "showMenuBarPlayer"
 
+    // Updates
+    /// `Bool`, default `false`: check GitHub for a newer release at launch and daily.
+    static let autoCheckForUpdates = "autoCheckForUpdates"
+    /// `String`, a release tag like `"v3.1.0"` whose sidebar notice the user dismissed.
+    static let skippedUpdateVersion = "skippedUpdateVersion"
+    /// `Date` of the last successful update check, so the daily check survives relaunches.
+    static let lastUpdateCheck = "lastUpdateCheck"
+
     // Onboarding
     /// `true` once the welcome guide has been finished or skipped. Setting it back
     /// to `false` (Settings → Library → Show Welcome Guide) shows the guide again.

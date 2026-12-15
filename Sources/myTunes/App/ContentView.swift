@@ -7,6 +7,7 @@ import SwiftUI
 /// Shows the full-window welcome guide instead until it is finished or skipped.
 struct ContentView: View {
     @ObservedObject var player: MusicPlayer
+    let updates: UpdateState
     @AppStorage(PreferenceKeys.colorScheme) private var colorSchemeRaw: String = "dark"
     @AppStorage(PreferenceKeys.darkThemeStyle) private var darkStyleRaw: String = ThemeStyle.graphiteGlass.rawValue
     @AppStorage(PreferenceKeys.lightThemeStyle) private var lightStyleRaw: String = ThemeStyle.cream.rawValue
@@ -48,7 +49,7 @@ struct ContentView: View {
     private var mainLayout: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                SidebarView(player: player, nav: $nav, scheme: scheme)
+                SidebarView(player: player, updates: updates, nav: $nav, scheme: scheme)
                     .frame(width: 280)
 
                 Group {
@@ -60,6 +61,7 @@ struct ContentView: View {
                     case .settings:
                         SettingsView(
                             player: player,
+                            updates: updates,
                             colorSchemeRaw: $colorSchemeRaw,
                             styleRaw: scheme == .dark ? $darkStyleRaw : $lightStyleRaw,
                             scheme: scheme

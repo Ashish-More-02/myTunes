@@ -27,12 +27,13 @@ extension FileManager {
     /// A URL inside `folder` named `filename` that does not exist yet.
     ///
     /// If the name is taken, appends " (1)", " (2)", … before the extension,
-    /// the way Finder does: `Song.mp3` → `Song (1).mp3`.
-    func uniqueDestination(in folder: URL, filename: String) -> URL {
+    /// the way Finder does: `Song.mp3` → `Song (1).mp3`. Pass `splittingExtension: false`
+    /// for folder names with dots (`myTunes 3.1.0` → `myTunes 3.1.0 (1)`).
+    func uniqueDestination(in folder: URL, filename: String, splittingExtension: Bool = true) -> URL {
         var candidate = folder.appendingPathComponent(filename)
         if !fileExists(atPath: candidate.path) { return candidate }
-        let base = (filename as NSString).deletingPathExtension
-        let ext = (filename as NSString).pathExtension
+        let base = splittingExtension ? (filename as NSString).deletingPathExtension : filename
+        let ext = splittingExtension ? (filename as NSString).pathExtension : ""
         var n = 1
         while true {
             let name = ext.isEmpty ? "\(base) (\(n))" : "\(base) (\(n)).\(ext)"

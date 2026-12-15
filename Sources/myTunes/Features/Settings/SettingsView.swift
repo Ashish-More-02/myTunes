@@ -3,27 +3,49 @@ import SwiftUI
 /// The Settings screen. Each group lives in its own file under `Sections/`.
 struct SettingsView: View {
     @ObservedObject var player: MusicPlayer
+    let updates: UpdateState
     @Binding var colorSchemeRaw: String
     /// The style preference for the *current* scheme (dark and light are stored separately).
     @Binding var styleRaw: String
     let scheme: ColorScheme
 
+    @Environment(\.openWindow) private var openWindow
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 header
+                UpdatesSettingsSection(updates: updates, scheme: scheme)
                 AppearanceSettingsSection(colorSchemeRaw: $colorSchemeRaw, styleRaw: $styleRaw, scheme: scheme)
                 LibrarySettingsSection(player: player, scheme: scheme)
                 PlaybackSettingsSection(player: player, scheme: scheme)
                 KeyboardSettingsSection(scheme: scheme)
                 AudioSettingsSection(scheme: scheme)
-                FeaturesSettingsSection(scheme: scheme)
                 AboutSettingsSection(scheme: scheme)
+                featuresButton
             }
             .padding(.horizontal, 40)
             .padding(.vertical, 32)
             .frame(maxWidth: 860, alignment: .leading)
             .frame(maxWidth: .infinity)
+        }
+    }
+
+    /// ⓘ at the bottom: opens the feature list in its own window.
+    private var featuresButton: some View {
+        HStack(spacing: 6) {
+            Spacer()
+            Text("Show all features")
+                .font(.system(size: 13))
+                .foregroundColor(Theme.secondaryText(scheme))
+                .onTapGesture { openWindow(id: FeaturesWindowView.windowID) }
+            ChromeButton(size: 32, scheme: scheme) {
+                openWindow(id: FeaturesWindowView.windowID)
+            } label: {
+                Image(systemName: "info.circle")
+                    .font(.system(size: 18, weight: .medium))
+            }
+            .help("Show all features")
         }
     }
 

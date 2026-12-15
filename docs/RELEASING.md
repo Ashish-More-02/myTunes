@@ -13,13 +13,18 @@ A short, repeatable checklist for cutting a new myTunes release. Two paths — p
 
 ## Before you start (every release)
 
-1. Commit and push all your code changes to `master`.
-2. Rebuild the app so the binary inside `myTunes.app/` matches the source:
+1. **Bump the version in `Info.plist`.** Set `CFBundleShortVersionString` to the new version *without* the `v` (tag `v3.1.0` → `3.1.0`) and add 1 to `CFBundleVersion`. The in-app update check compares this number with the latest GitHub tag, so if they don't match, the new build will tell users an update is available (or miss one).
+   ```bash
+   /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString X.Y.Z" Info.plist
+   /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(( $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Info.plist) + 1 ))" Info.plist
+   ```
+2. Commit and push all your code changes to `master`.
+3. Rebuild the app so the binary inside `myTunes.app/` matches the source:
    ```bash
    cd ~/Desktop/myTunes
    ./build_app.sh
    ```
-3. Open the rebuilt `myTunes.app`, click around for 30 seconds, confirm nothing is obviously broken.
+4. Open the rebuilt `myTunes.app`, click around for 30 seconds, confirm nothing is obviously broken. Settings → About should show the new version.
 
 Decide your version number. Look at the latest tag and bump accordingly:
 ```bash
@@ -159,6 +164,7 @@ Open the release URL it gives you, click the zip to confirm it downloads, then c
 ```
 # A new release in 5 commands
 VERSION=vX.Y.Z
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${VERSION#v}" Info.plist   # + bump CFBundleVersion, commit
 ./build_app.sh
 git tag -a "$VERSION" -m "myTunes $VERSION" && git push origin "$VERSION"
 zip -r "myTunes-${VERSION}-macOS.zip" myTunes.app -x "*.DS_Store"
@@ -170,6 +176,10 @@ gh release create "$VERSION" "myTunes-${VERSION}-macOS.zip" \
 
 ## Gotchas worth remembering
 
+- **Tag and `Info.plist` must agree.** Installed copies of myTunes compare their own `CFBundleShortVersionString` with the newest tag on GitHub. Tag `v3.1.0` + plist `3.0.0` means the new build nags its own users to update to itself.
+- **The zip is what users' apps install.** Install and Relaunch downloads the release's `myTunes-vX.Y.Z-macOS.zip`, and refuses it unless it contains `myTunes.app` with the same version as the tag. So attach the zip of the freshly built app, made with the `zip -r ... myTunes.app` command above (the app at the top of the zip). A release with no zip only opens the GitHub page.
+- **Ship the zip of the app `build_app.sh` made, untouched.** The script signs the bundle (ad-hoc), and Install and Relaunch refuses an app whose signature is missing or doesn't match its files. Editing anything inside `myTunes.app` after building (even `Info.plist`) breaks the signature: rebuild instead.
+- **Publishing a release notifies users.** As soon as a release is published (not a draft or pre-release), anyone with "Check automatically" on sees "Update available" within a day. Use `--draft` until the zip is attached and tested.
 - **Tag the right commit.** `git tag` tags whatever `HEAD` points to. Run `git log -1` first to make sure that's the commit you want to ship.
 - **Rebuild the `.app` before zipping.** It's easy to push source changes but forget to run `./build_app.sh` — users would then get a binary that doesn't match the tag.
 - **Don't reuse a version number.** Once a version is out and people might have downloaded it, bump to the next one for any change. Deleting and re-tagging the same version is messy.

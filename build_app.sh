@@ -49,5 +49,11 @@ else
     echo "⚠ No icon found at $ICON_SRC — skipping"
 fi
 
+# Seal the whole bundle with an ad-hoc signature. Install and Relaunch refuses
+# an update whose signature is missing or doesn't match its files.
+echo "→ Signing (ad-hoc)..."
+codesign --force --sign - "$APP_BUNDLE"
+codesign --verify --strict "$APP_BUNDLE"
+
 echo "✓ Built $APP_BUNDLE"
 echo "  Run: open $APP_BUNDLE"

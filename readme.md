@@ -103,7 +103,7 @@ myTunes wins by **not trying to be everything**. It is a player, and only a play
 - **Library persistence.** Your folder, your playlists, your last-selected view — all remembered between launches.
 - **Fast search.** A single search box across titles, artists, and albums.
 - **Default volume.** Choose the volume myTunes starts at. *(New in 2.0)*
-- **100% offline. 100% private.** No accounts. No network. No analytics. Nothing leaves your Mac. Ever.
+- **100% offline. 100% private.** No accounts. No analytics. Nothing about you or your music leaves your Mac. The only network request is an optional check for new versions on GitHub, and it's off unless you turn it on.
 
 ---
 

@@ -4,6 +4,8 @@ import SwiftUI
 /// expandable folder tree. Also owns the "New Folder" prompt.
 struct SidebarView: View {
     @ObservedObject var player: MusicPlayer
+    /// Not observed here: `UpdateNoticeView` observes it, so only the notice redraws.
+    let updates: UpdateState
     @Binding var nav: NavItem
     let scheme: ColorScheme
 
@@ -29,6 +31,8 @@ struct SidebarView: View {
             if player.isLoading {
                 loadingIndicator
             }
+
+            UpdateNoticeView(updates: updates, scheme: scheme)
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .themedSurface(.panel, scheme: scheme)
