@@ -10,12 +10,16 @@ struct SongRow: View {
     let scheme: ColorScheme
     let player: MusicPlayer
     let onTap: () -> Void
+    /// Edit Order mode: shows a drag handle, highlights the row being dragged,
+    /// and clicking no longer plays the song.
+    var isReordering: Bool = false
+    var isBeingDragged: Bool = false
     @State private var hover = false
 
     var body: some View {
         HStack(spacing: 12) {
             ZStack {
-                if hover {
+                if hover && !isReordering {
                     Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundColor(Theme.text(scheme))
@@ -48,13 +52,29 @@ struct SongRow: View {
                 .font(.system(size: 13).monospacedDigit())
                 .foregroundColor(Theme.secondaryText(scheme))
                 .frame(width: 90, alignment: .trailing)
+            if isReordering {
+                Image(systemName: "line.3.horizontal")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(Theme.secondaryText(scheme))
+                    .frame(width: 24)
+                    .help("Drag to rearrange")
+            }
         }
+        // While dragging, the song is drawn by `FloatingSongCard`; its slot in the
+        // list is left as an empty placeholder.
+        .opacity(isBeingDragged ? 0 : 1)
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .squircle(hover ? Theme.hover(scheme) : Color.clear, radius: Theme.R.lg)
+        .squircle(background, radius: Theme.R.lg)
+        .squircleStroke(isBeingDragged ? Theme.accent(scheme).opacity(0.4) : Color.clear, lineWidth: 1.5, radius: Theme.R.lg)
         .contentShape(Squircle(radius: Theme.R.lg))
         .onHover { hover = $0 }
-        .onTapGesture(perform: onTap)
+        .onTapGesture { if !isReordering { onTap() } }
+    }
+
+    private var background: Color {
+        if isBeingDragged { return Theme.accent(scheme).opacity(0.05) }
+        return hover ? Theme.hover(scheme) : Color.clear
     }
 }
 

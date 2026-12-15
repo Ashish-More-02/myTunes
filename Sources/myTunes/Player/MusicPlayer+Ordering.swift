@@ -1,6 +1,6 @@
 import Foundation
 
-/// User-defined ordering of sidebar folders and of songs in the Library list.
+/// User-defined ordering of sidebar folders and of songs in each folder.
 /// Orders are persisted immediately; files on disk are never renamed.
 extension MusicPlayer {
 
@@ -54,6 +54,25 @@ extension MusicPlayer {
         var ordered = list.map { $0.url }
         ordered.swapAt(i, i + 1)
         songOrder[scopeKey] = ordered
+        saveSongOrder()
+    }
+
+    /// Saves `order` as the song order for this view in one go (used when a
+    /// drag in Edit Order mode is dropped; the drag itself works on a local copy).
+    func setSongOrder(_ order: [URL], scopeKey: URL) {
+        guard songOrder[scopeKey] != order else { return }
+        songOrder[scopeKey] = order
+        saveSongOrder()
+    }
+
+    /// Whether the user has arranged songs in this view themselves.
+    func hasCustomSongOrder(scopeKey: URL) -> Bool {
+        !(songOrder[scopeKey] ?? []).isEmpty
+    }
+
+    /// Forgets the custom order for this view, going back to the default order.
+    func resetSongOrder(scopeKey: URL) {
+        songOrder.removeValue(forKey: scopeKey)
         saveSongOrder()
     }
 

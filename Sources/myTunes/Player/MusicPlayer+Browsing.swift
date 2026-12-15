@@ -29,10 +29,11 @@ extension MusicPlayer {
         return url.lastPathComponent
     }
 
-    /// Every song in `folder` and below (all songs if `folder` is the library root).
+    /// Every song in `folder` and below (all songs if `folder` is the library root),
+    /// in the user's custom order for that folder.
     func songsRecursivelyIn(_ folder: URL) -> [Song] {
-        if folder == folderURL { return songs }
-        return songs.filter { $0.url.isInside(folder) }
+        let raw = folder == folderURL ? songs : songs.filter { $0.url.isInside(folder) }
+        return applySongOrder(to: raw, key: folder)
     }
 
     // MARK: - Folder tree
@@ -40,7 +41,18 @@ extension MusicPlayer {
     /// The sidebar tree rooted at the library folder, or `nil` with no library.
     var tree: FolderNode? {
         guard let root = folderURL else { return nil }
-        return buildNode(url: root, isRoot: true)
+        // Group songs and folders by parent once, so building the tree is linear in
+        // songs + folders instead of songs × folders. The tree is rebuilt whenever the
+        // player publishes (including playback progress), so this matters.
+        var songsByParent: [String: [Song]] = [:]
+        for song in songs {
+            songsByParent[song.url.deletingLastPathComponent().path, default: []].append(song)
+        }
+        var foldersByParent: [String: [URL]] = [:]
+        for folder in folders {
+            foldersByParent[folder.deletingLastPathComponent().path, default: []].append(folder)
+        }
+        return buildNode(url: root, isRoot: true, songsByParent: songsByParent, foldersByParent: foldersByParent)
     }
 
     /// Immediate subfolders of `parent` (unordered).
@@ -68,17 +80,25 @@ extension MusicPlayer {
 
     // MARK: - Internals
 
-    private func buildNode(url: URL, isRoot: Bool) -> FolderNode {
-        let ordered = orderedChildren(of: url, candidates: subfolders(of: url))
-        let immediateSongs = songs
-            .filter { $0.url.deletingLastPathComponent().path == url.path }
+    private func buildNode(
+        url: URL,
+        isRoot: Bool,
+        songsByParent: [String: [Song]],
+        foldersByParent: [String: [URL]]
+    ) -> FolderNode {
+        let ordered = orderedChildren(of: url, candidates: foldersByParent[url.path] ?? [])
+        let immediateSongs = (songsByParent[url.path] ?? [])
             .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        // Songs the user arranged in this folder keep that order in the sidebar too.
+        let orderedSongs = applySongOrder(to: immediateSongs, key: url)
         return FolderNode(
             url: url,
             name: url.lastPathComponent,
             isRoot: isRoot,
-            subfolders: ordered.map { buildNode(url: $0, isRoot: false) },
-            songs: immediateSongs
+            subfolders: ordered.map {
+                buildNode(url: $0, isRoot: false, songsByParent: songsByParent, foldersByParent: foldersByParent)
+            },
+            songs: orderedSongs
         )
     }
 
@@ -86,7 +106,7 @@ extension MusicPlayer {
     /// in their original order.
     private func applySongOrder(to list: [Song], key: URL) -> [Song] {
         guard let order = songOrder[key], !order.isEmpty else { return list }
-        let byURL = Dictionary(uniqueKeysWithValues: list.map { ($0.url, $0) })
+        let byURL = Dictionary(list.map { ($0.url, $0) }, uniquingKeysWith: { first, _ in first })
         var result: [Song] = []
         var seen = Set<URL>()
         for u in order {

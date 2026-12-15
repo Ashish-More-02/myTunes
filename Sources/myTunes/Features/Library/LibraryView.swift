@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 /// The main "Library" screen: a search bar on top, then either the selected
 /// folder's songs (with a now-playing header) or search results while typing.
@@ -7,6 +8,10 @@ struct LibraryView: View {
     let scheme: ColorScheme
     @State private var searchText = ""
     @FocusState private var searchFocused: Bool
+    /// Edit Order mode for the song list; left when the folder changes or a search starts.
+    @State private var isEditingOrder = false
+    /// Held in `@State` (not `@StateObject`) so drag updates don't redraw this screen.
+    @State private var reorder = SongReorderController()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,18 +29,39 @@ struct LibraryView: View {
                 }
             }
         }
+        .onChange(of: player.selectedFolderURL) { _ in isEditingOrder = false }
+        .onChange(of: searchText) { text in if !text.isEmpty { isEditingOrder = false } }
+        .onChange(of: isEditingOrder) { _ in reorder.cancel() }
+        .onAppear { reorder.player = player }
     }
 
     private var libraryContent: some View {
         let displayed = player.displayedSongs
-        return ScrollView {
+        return GeometryReader { geo in
+            ZStack(alignment: .topLeading) {
+                scrollContent(displayed)
+                // The song being dragged floats above the list (see SongReorderController).
+                FloatingSongCard(controller: reorder, scheme: scheme)
+            }
+            .onAppear {
+                reorder.viewport = CGRect(origin: .zero, size: geo.size)
+            }
+            .onChange(of: geo.size) { size in
+                reorder.viewport = CGRect(origin: .zero, size: size)
+            }
+        }
+        .coordinateSpace(name: SongReorderController.space)
+    }
+
+    private func scrollContent(_ displayed: [Song]) -> some View {
+        ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 LibraryHeaderView(player: player, scheme: scheme)
                     .padding(.horizontal, 32)
                     .padding(.top, 32)
 
                 if !displayed.isEmpty {
-                    LibrarySongList(player: player, songs: displayed, scheme: scheme)
+                    LibrarySongList(player: player, songs: displayed, scheme: scheme, isEditing: $isEditingOrder, reorder: reorder)
                         .padding(.horizontal, 32)
                         .padding(.bottom, 32)
                 } else if player.folderURL != nil {
@@ -48,6 +74,8 @@ struct LibraryView: View {
                         .padding(.horizontal, 32)
                 }
             }
+            // Gives Edit Order's auto-scroll direct access to the scroll view.
+            .background(ScrollViewFinder { reorder.scrollView = $0 })
         }
     }
 }
@@ -93,46 +121,138 @@ private struct NoLibraryPrompt: View {
 
 /// The songs of the selected folder, in the user's custom order, with
 /// play / queue / reorder / reveal / delete actions.
+///
+/// "Edit Order" switches the list into a mode where songs are rearranged by
+/// dragging; each change is saved right away for the folder being viewed.
 private struct LibrarySongList: View {
     @ObservedObject var player: MusicPlayer
     /// Snapshot of `player.displayedSongs`, also used as the queue when playing.
     let songs: [Song]
     let scheme: ColorScheme
+    @Binding var isEditing: Bool
+    @ObservedObject var reorder: SongReorderController
 
     var body: some View {
-        VStack(spacing: 0) {
+        let rows = displayedRows
+        return VStack(spacing: 0) {
+            editBar
+                .padding(.bottom, 8)
+
             SongListHeader(scheme: scheme)
 
-            ForEach(Array(songs.enumerated()), id: \.element.id) { index, song in
-                SongRow(
-                    index: index,
-                    song: song,
-                    isCurrent: player.currentSong?.url == song.url,
-                    isPlaying: player.currentSong?.url == song.url && player.isPlaying,
-                    scheme: scheme,
-                    player: player
-                ) {
-                    if player.currentSong?.url == song.url {
-                        player.togglePlayPause()
-                    } else {
-                        player.play(song, in: songs)
-                    }
-                }
-                .draggable(song.url)
-                .contextMenu {
-                    SongContextMenu(
-                        song: song,
-                        player: player,
-                        onPlay: { player.play(song, in: songs) },
-                        reorder: .init(
-                            canMoveUp: index != 0,
-                            canMoveDown: index != songs.count - 1,
-                            moveUp: { player.moveSongUp(song, scopeKey: player.displayedScopeKey) },
-                            moveDown: { player.moveSongDown(song, scopeKey: player.displayedScopeKey) }
-                        )
-                    )
-                }
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, song in
+                row(song, at: index, count: rows.count)
             }
+        }
+        .onPreferenceChange(SongRowFramesKey.self) { frames in
+            // Preference callbacks run on the main thread.
+            MainActor.assumeIsolated { reorder.rowFrames = frames }
+        }
+    }
+
+    /// `songs`, or while a song is being dragged, the drag's live order
+    /// (which isn't saved to the player until the drop).
+    private var displayedRows: [Song] {
+        guard let order = reorder.liveOrder else { return songs }
+        var byURL = Dictionary(songs.map { ($0.url, $0) }, uniquingKeysWith: { first, _ in first })
+        var result = order.compactMap { byURL.removeValue(forKey: $0) }
+        // Songs that appeared mid-drag (e.g. a rescan) go at the end.
+        if !byURL.isEmpty { result += songs.filter { byURL[$0.url] != nil } }
+        return result
+    }
+
+    // MARK: - Edit bar
+
+    private var editBar: some View {
+        HStack(spacing: 10) {
+            if isEditing {
+                Image(systemName: "hand.draw")
+                    .foregroundColor(Theme.accent(scheme))
+                Text("Drag songs to rearrange them. The order is saved for this folder.")
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.secondaryText(scheme))
+                    .lineLimit(2)
+                Spacer()
+                Button("Reset Order") {
+                    confirmResetOrder()
+                }
+                .buttonStyle(SquircleButtonStyle(variant: .tinted, scheme: scheme))
+                .disabled(!player.hasCustomSongOrder(scopeKey: player.displayedScopeKey))
+                .help("Go back to the default order for this folder")
+                Button("Done") {
+                    withAnimation(.easeInOut(duration: 0.2)) { isEditing = false }
+                }
+                .buttonStyle(SquircleButtonStyle(variant: .prominent, scheme: scheme))
+                .keyboardShortcut(.defaultAction)
+            } else {
+                Spacer()
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) { isEditing = true }
+                } label: {
+                    Label("Edit Order", systemImage: "arrow.up.arrow.down")
+                }
+                .buttonStyle(SquircleButtonStyle(variant: .tinted, scheme: scheme))
+                .disabled(songs.count < 2)
+                .help("Rearrange the songs in this folder by dragging")
+            }
+        }
+        .frame(minHeight: 36)
+    }
+
+    private func confirmResetOrder() {
+        let alert = NSAlert()
+        alert.messageText = "Reset the song order?"
+        alert.informativeText = "Songs in this folder will go back to their default order. Your files are not changed."
+        alert.addButton(withTitle: "Reset Order")
+        alert.addButton(withTitle: "Cancel")
+        if alert.runModal() == .alertFirstButtonReturn {
+            withAnimation(.listReorder) {
+                player.resetSongOrder(scopeKey: player.displayedScopeKey)
+            }
+        }
+    }
+
+    // MARK: - Rows
+
+    @ViewBuilder
+    private func row(_ song: Song, at index: Int, count: Int) -> some View {
+        let base = SongRow(
+            index: index,
+            song: song,
+            isCurrent: player.currentSong?.url == song.url,
+            isPlaying: player.currentSong?.url == song.url && player.isPlaying,
+            scheme: scheme,
+            player: player,
+            onTap: {
+                if player.currentSong?.url == song.url {
+                    player.togglePlayPause()
+                } else {
+                    player.play(song, in: songs)
+                }
+            },
+            isReordering: isEditing,
+            isBeingDragged: isEditing && reorder.dragging?.url == song.url
+        )
+        .contextMenu {
+            SongContextMenu(
+                song: song,
+                player: player,
+                onPlay: { player.play(song, in: songs) },
+                reorder: .init(
+                    canMoveUp: index != 0,
+                    canMoveDown: index != count - 1,
+                    moveUp: { player.moveSongUp(song, scopeKey: player.displayedScopeKey) },
+                    moveDown: { player.moveSongDown(song, scopeKey: player.displayedScopeKey) }
+                )
+            )
+        }
+
+        if isEditing {
+            base
+                .reportsSongRowFrame(song.url)
+                .songReorderDrag(song, controller: reorder)
+        } else {
+            base.draggable(song.url)
         }
     }
 }

@@ -64,25 +64,12 @@ struct PlayerBar: View {
     }
 
     private var seekBar: some View {
-        HStack(spacing: 8) {
-            Text(player.currentTime.formattedDuration)
-                .font(.caption2.monospacedDigit())
-                .foregroundColor(Theme.secondaryText(scheme))
-                .frame(width: 40, alignment: .trailing)
-            Slider(
-                value: Binding(
-                    get: { player.currentTime },
-                    set: { player.seek(to: $0) }
-                ),
-                in: 0...max(0.01, player.currentSong?.duration ?? 0.01)
-            )
-            .tint(Theme.accent(scheme))
-            .disabled(player.currentSong == nil)
-            Text((player.currentSong?.duration ?? 0).formattedDuration)
-                .font(.caption2.monospacedDigit())
-                .foregroundColor(Theme.secondaryText(scheme))
-                .frame(width: 40, alignment: .leading)
-        }
+        SeekBar(
+            progress: player.progress,
+            duration: player.currentSong?.duration,
+            scheme: scheme,
+            onSeek: { player.seek(to: $0) }
+        )
     }
 
     private var volumeControl: some View {
@@ -98,6 +85,38 @@ struct PlayerBar: View {
             ), in: 0...1)
             .tint(Theme.text(scheme))
             .frame(width: 100)
+        }
+    }
+}
+
+/// The position slider and times. The only view that observes `PlaybackProgress`,
+/// so playback ticks redraw just this, not the rest of the app.
+private struct SeekBar: View {
+    @ObservedObject var progress: PlaybackProgress
+    /// Length of the current song; `nil` with nothing loaded.
+    let duration: TimeInterval?
+    let scheme: ColorScheme
+    let onSeek: (TimeInterval) -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(progress.currentTime.formattedDuration)
+                .font(.caption2.monospacedDigit())
+                .foregroundColor(Theme.secondaryText(scheme))
+                .frame(width: 40, alignment: .trailing)
+            Slider(
+                value: Binding(
+                    get: { progress.currentTime },
+                    set: { onSeek($0) }
+                ),
+                in: 0...max(0.01, duration ?? 0.01)
+            )
+            .tint(Theme.accent(scheme))
+            .disabled(duration == nil)
+            Text((duration ?? 0).formattedDuration)
+                .font(.caption2.monospacedDigit())
+                .foregroundColor(Theme.secondaryText(scheme))
+                .frame(width: 40, alignment: .leading)
         }
     }
 }

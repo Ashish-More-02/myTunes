@@ -90,6 +90,7 @@ myTunes wins by **not trying to be everything**. It is a player, and only a play
 - **Dark and light themes, five styles.** Graphite Glass, Blue Glass, and Blue in dark mode; Frost Glass and Cream in light mode. Switch any time. *(New in 2.0)*
 - **Up Next queue.** Add songs to the queue, reorder them, and remove them from a dedicated Queue view. *(New in 2.0)*
 - **Library management.** Create subfolders, drag songs between folders, reorder folders and songs, reveal in Finder, or delete — right from the app. *(New in 2.0)*
+- **Edit Order.** Click **Edit Order** above any folder's song list, then drag songs to rearrange them. The order is saved per folder and used for playback and in the sidebar.
 - **Album artwork + ID3 tags.** Embedded cover art, song title, artist, and album are pulled straight from your files and displayed beautifully.
 - **Real playback controls.** Play, pause, next, previous, seekable progress bar, smooth volume slider, automatic auto-advance through the queue.
 - **Spacebar play/pause.** The shortcut you instinctively press. It works — and intelligently steps aside when you're typing in a text field.

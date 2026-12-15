@@ -17,6 +17,7 @@ import AVFoundation
 /// | `MusicPlayer+Ordering.swift`      | User-defined folder and song order              |
 /// | `MusicPlayer+FileOperations.swift`| Create / delete / move files and folders        |
 /// | `MusicPlayer+Persistence.swift`   | UserDefaults + library cache read/write         |
+/// | `PlaybackProgress.swift`          | Playback position, observed only by the seek bar|
 @MainActor
 final class MusicPlayer: NSObject, ObservableObject {
 
@@ -56,7 +57,14 @@ final class MusicPlayer: NSObject, ObservableObject {
     /// Index into `playbackQueue` of the song currently loaded, if any.
     @Published var currentIndex: Int? = nil
     @Published var isPlaying = false
-    @Published var currentTime: TimeInterval = 0
+    /// The playback position, in its own object so its frequent updates only
+    /// redraw the seek bar (see `PlaybackProgress`).
+    let progress = PlaybackProgress()
+    /// Shortcut to `progress.currentTime`; setting it doesn't publish this object.
+    var currentTime: TimeInterval {
+        get { progress.currentTime }
+        set { progress.update(newValue) }
+    }
     @Published var volume: Float = 0.8 {
         didSet { audioPlayer?.volume = volume }
     }
