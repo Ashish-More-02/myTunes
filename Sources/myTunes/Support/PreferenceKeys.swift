@@ -17,6 +17,12 @@ enum PreferenceKeys {
 
     // Playback
     static let defaultVolume = "defaultVolume"
+    /// `Bool`, shuffle on/off.
+    static let shuffleEnabled = "shuffleEnabled"
+    /// `RepeatMode.rawValue`: `"off"`, `"all"` or `"one"`.
+    static let repeatMode = "repeatMode"
+    /// `Bool`, default `true`: restore the queue and position at launch (`playback.json`).
+    static let resumePlaybackEnabled = "resumePlaybackEnabled"
 
     // Onboarding
     /// `true` once the welcome guide has been finished or skipped. Setting it back

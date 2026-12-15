@@ -8,14 +8,8 @@ final class LibraryStore {
         let songs: [Song]
     }
 
-    private let fileURL: URL = {
-        let fm = FileManager.default
-        let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        let dir = base.appendingPathComponent("myTunes", isDirectory: true)
-        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("library.json")
-    }()
+    private let fileURL = FileManager.default.myTunesSupportDirectory
+        .appendingPathComponent("library.json")
 
     var storagePath: String { fileURL.path }
 

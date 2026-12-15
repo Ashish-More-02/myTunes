@@ -51,6 +51,9 @@ extension MusicPlayer {
                 currentIndex = ci - 1
             }
         }
+        unshuffledQueue.removeAll { $0.url == song.url }
+        if wasCurrent { refreshNowPlaying() }
+        savePlaybackState()
         songs.removeAll { $0.url == song.url }
         for (k, v) in songOrder {
             let filtered = v.filter { $0 != song.url }
@@ -72,8 +75,14 @@ extension MusicPlayer {
         }
         let gone: (URL) -> Bool = { $0.isSameOrInside(folder) }
 
-        if let cs = currentSong, gone(cs.url) { stop(); currentIndex = nil }
+        let current = currentSong
+        if let cs = current, gone(cs.url) { stop() }
         playbackQueue.removeAll { gone($0.url) }
+        unshuffledQueue.removeAll { gone($0.url) }
+        // Re-point at the current song: removing earlier queue items shifts it.
+        currentIndex = current.flatMap { cs in playbackQueue.firstIndex { $0.url == cs.url } }
+        refreshNowPlaying()
+        savePlaybackState()
         songs.removeAll { gone($0.url) }
         folders.removeAll { gone($0) }
 
@@ -146,6 +155,10 @@ extension MusicPlayer {
         if let i = playbackQueue.firstIndex(where: { $0.url == sourceURL }) {
             playbackQueue[i] = playbackQueue[i].relocated(to: dest)
         }
+        if let i = unshuffledQueue.firstIndex(where: { $0.url == sourceURL }) {
+            unshuffledQueue[i] = unshuffledQueue[i].relocated(to: dest)
+        }
+        savePlaybackState()
 
         if !folders.contains(targetFolder), targetFolder.path != root.path {
             folders.append(targetFolder)

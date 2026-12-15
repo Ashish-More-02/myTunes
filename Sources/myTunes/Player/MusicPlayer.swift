@@ -17,6 +17,9 @@ import AVFoundation
 /// | `MusicPlayer+Ordering.swift`      | User-defined folder and song order              |
 /// | `MusicPlayer+FileOperations.swift`| Create / delete / move files and folders        |
 /// | `MusicPlayer+Persistence.swift`   | UserDefaults + library cache read/write         |
+/// | `MusicPlayer+Shuffle.swift`       | Shuffle on/off and repeat mode                  |
+/// | `MusicPlayer+NowPlaying.swift`    | Media keys, AirPods, Control Center             |
+/// | `MusicPlayer+Resume.swift`        | Save / restore queue + position across launches |
 /// | `PlaybackProgress.swift`          | Playback position, observed only by the seek bar|
 @MainActor
 final class MusicPlayer: NSObject, ObservableObject {
@@ -68,6 +71,13 @@ final class MusicPlayer: NSObject, ObservableObject {
     @Published var volume: Float = 0.8 {
         didSet { audioPlayer?.volume = volume }
     }
+    /// When on, `playbackQueue` is in shuffled order (see `MusicPlayer+Shuffle`).
+    @Published var isShuffled = false
+    @Published var repeatMode: RepeatMode = .off
+    /// Restore the queue and position at the next launch (Settings → Playback).
+    @Published var resumePlaybackEnabled = true {
+        didSet { if oldValue != resumePlaybackEnabled { resumePlaybackSettingChanged() } }
+    }
 
     // MARK: - Internal machinery
     // Internal (not private) only so the extensions in sibling files can reach them.
@@ -76,6 +86,12 @@ final class MusicPlayer: NSObject, ObservableObject {
     var audioPlayer: AVAudioPlayer?
     var progressTimer: Timer?
     var folderWatcher: FolderWatcher?
+    /// The queue in its original order while shuffle is on; empty otherwise.
+    var unshuffledQueue: [Song] = []
+    /// The song whose artwork Now Playing shows (or is loading).
+    var nowPlayingArtworkURL: URL?
+    /// Progress-timer ticks since the playback state was last saved.
+    var ticksSinceStateSave = 0
 
     // MARK: - Lifecycle
 
@@ -85,7 +101,11 @@ final class MusicPlayer: NSObject, ObservableObject {
         loadFolderOrder()
         loadSongOrder()
         loadDefaultVolume()
+        loadPlaybackModes()
         restoreCachedLibrary()
+        restorePlaybackState()
+        setUpRemoteCommands()
+        observeAppTermination()
     }
 
     // MARK: - Convenience

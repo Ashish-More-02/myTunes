@@ -87,9 +87,12 @@ extension MusicPlayer {
         folders = []
         selectedFolderURL = nil
         playbackQueue = []
+        unshuffledQueue = []
         currentIndex = nil
         folderURL = nil
+        refreshNowPlaying()
         LibraryStore.shared.clear()
+        PlaybackStateStore.shared.clear()
     }
 
     // MARK: - Startup

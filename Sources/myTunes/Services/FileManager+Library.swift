@@ -2,6 +2,16 @@ import Foundation
 
 /// Small file-system helpers used by library operations (moving, dropping, creating).
 extension FileManager {
+    /// `~/Library/Application Support/myTunes`, created if it doesn't exist yet.
+    /// Holds `library.json` and `playback.json`.
+    var myTunesSupportDirectory: URL {
+        let base = urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
+        let dir = base.appendingPathComponent("myTunes", isDirectory: true)
+        try? createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
     /// `true` if something exists at `url` and it is a directory.
     func isExistingDirectory(_ url: URL) -> Bool {
         var isDir: ObjCBool = false

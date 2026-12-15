@@ -44,14 +44,19 @@ myTunes/
 | | `Song+Metadata.swift` | Reading title / artist / album / duration / artwork from files (AVFoundation) |
 | | `FolderNode.swift` | One node of the sidebar folder tree |
 | | `AudioFormat.swift` | Supported extensions: mp3, m4a, wav, aac, flac, aiff, aif |
+| | `RepeatMode.swift` | `.off` / `.all` / `.one`, with icon and tooltip text |
 | **Services** | `LibraryScanner.swift` | Recursive folder scan → sorted song + folder URLs |
 | | `LibraryStore.swift` | JSON library cache at `~/Library/Application Support/myTunes/library.json` |
+| | `PlaybackStateStore.swift` | Saved queue + position at `~/Library/Application Support/myTunes/playback.json` |
 | | `URLOrderStore.swift` | Saves/loads `[URL: [URL]]` orderings in UserDefaults |
 | | `ArtworkCache.swift` | In-memory album-art cache; each `ArtworkView` loads its own image |
 | | `FolderWatcher.swift` | FSEvents wrapper; fires when the music folder changes |
-| | `FileManager+Library.swift` | `uniqueDestination`, dir/file checks, `URL.isInside` / `isSameOrInside` |
+| | `FileManager+Library.swift` | `myTunesSupportDirectory`, `uniqueDestination`, dir/file checks, `URL.isInside` / `isSameOrInside` |
 | **Player** | `MusicPlayer.swift` | Published state, stored properties, `init` |
-| | `+Playback.swift` | play / pause / next / previous / stop / seek, progress timer, auto-advance |
+| | `+Playback.swift` | play / pause / resume / next / previous / stop / seek, progress timer, auto-advance + repeat |
+| | `+Shuffle.swift` | shuffle on/off (reorders the queue, keeps the original in `unshuffledQueue`), repeat mode |
+| | `+NowPlaying.swift` | Media keys, AirPods and Control Center (`MPRemoteCommandCenter`, `MPNowPlayingInfoCenter`) |
+| | `+Resume.swift` | Save / restore the queue and position across launches |
 | | `+Queue.swift` | add / remove / reorder / clear the queue |
 | | `+Library.swift` | choose folder, initial load, rescan, forget, start/stop watching |
 | | `+Browsing.swift` | `displayedSongs`, folder `tree`, `orderedChildren` |
@@ -112,6 +117,10 @@ Services (Services/) + Models (Models/)  ── no SwiftUI, no app state
 - **Drag & drop** (in `FolderTreeNodeView`). Dropping a sibling folder reorders it; dropping a song or Finder audio file moves the file on disk (`moveSong`), with " (n)" suffixes on name clashes.
 - **Deletes** go to the Trash after a `confirmTrash` prompt, and clean up the queue, selection and saved orders.
 - **Welcome guide.** Shown while `hasCompletedOnboarding` is `false`. Finishing or skipping sets it to `true`; Settings → Library → Show Guide (and the empty Library prompt) set it back to `false`. Users who already have a library when the app starts are marked as done, so upgraders never see it.
+- **Shuffle** reorders `playbackQueue` itself, so the Queue screen always shows the real play order. The current song moves to the top; the pre-shuffle order lives in `unshuffledQueue` and comes back when shuffle is turned off. Queue edits (`addToQueue`, `moveSong`) keep both lists in step.
+- **Repeat.** All: `next()` / `previous()` wrap around the queue. One: only a song *finishing* replays it (`songDidFinish`); the Next / Previous buttons still move through the queue.
+- **Now Playing** (`+NowPlaying`). macOS sends media keys, AirPods taps and Control Center controls to the app that last published Now Playing info, so `refreshNowPlaying()` runs on every play / pause / seek / song change / stop. It is not called per progress tick: the system extrapolates the position from the playback rate. Artwork is added once `ArtworkCache` has it.
+- **Resume where you left off** (`+Resume`, Settings → Playback toggle, on by default). The queue, current song and position are saved to `playback.json` on song change, pause, stop, quit and every ~10 s while playing (`PlaybackStateStore` skips unchanged writes). At launch, after the cached library is shown, the queue is rebuilt from `songs` (missing files dropped) and the song is loaded **paused** at its position. Turning the toggle off deletes the file.
 - **Keyboard.** `NSEvent` local monitors (key code 49 = Space, 53 = Esc), skipped while a text field has focus.
 
 ### Persisted data (treat as a stable contract)
@@ -123,8 +132,12 @@ Services (Services/) + Models (Models/)  ── no SwiftUI, no app state
 | | `selectedFolderURL` | path, `""` = All Songs |
 | | `folderOrder`, `songOrder` | `[String: [String]]` of paths |
 | | `defaultVolume` | `Double` 0…1 |
+| | `shuffleEnabled` | `Bool` |
+| | `repeatMode` | `RepeatMode.rawValue`: `"off"` / `"all"` / `"one"` |
+| | `resumePlaybackEnabled` | `Bool`, missing = `true` |
 | | `hasCompletedOnboarding` | `Bool`, welcome guide finished or skipped |
 | App Support | `myTunes/library.json` | `{ folderURL, songs: [{id, title, artist, album, duration}] }` |
+| | `myTunes/playback.json` | `{ queue: [URL], unshuffledQueue: [URL], currentURL, position }` |
 
 Renaming a key or changing a `Codable` shape silently resets users' data. Add new keys to `PreferenceKeys` rather than renaming existing ones.
 
@@ -152,6 +165,6 @@ Renaming a key or changing a `Codable` shape silently resets users' data. Add ne
 ## Open ideas
 
 - **Unit tests** — add a `myTunesTests` target covering `LibraryScanner`, `URLOrderStore`, `FileManager+Library` and the queue/ordering logic (needs full Xcode for XCTest).
-- **Shuffle / repeat**
-- **Persist last-played song + position** in `LibraryStore.Snapshot`.
+- **Gapless playback**: replace the per-song `AVAudioPlayer` with `AVQueuePlayer` or `AVAudioEngine`.
+- **Mini player / menu-bar player** (`MenuBarExtra`).
 - **Recently played** virtual folder.

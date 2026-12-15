@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The default volume applied at launch, with save/apply shortcuts.
+/// The default volume applied at launch, with save/apply shortcuts, and the
+/// "Resume where you left off" toggle.
 struct PlaybackSettingsSection: View {
     @ObservedObject var player: MusicPlayer
     let scheme: ColorScheme
@@ -22,6 +23,15 @@ struct PlaybackSettingsSection: View {
                     .buttonStyle(SquircleButtonStyle(variant: .tinted, scheme: scheme))
                 Button("Apply Now") { player.volume = Float(defaultVolume) }
                     .buttonStyle(SquircleButtonStyle(variant: .prominent, scheme: scheme))
+            }
+            SettingsDivider(scheme: scheme)
+            SettingsRow(icon: "clock.arrow.circlepath", color: .orange,
+                        title: "Resume where you left off",
+                        subtitle: "Reopens your queue and last song at the same spot, paused",
+                        scheme: scheme) {
+                Toggle("", isOn: $player.resumePlaybackEnabled)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
             }
         }
     }
