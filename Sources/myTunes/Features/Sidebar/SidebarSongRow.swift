@@ -26,7 +26,7 @@ struct SidebarSongRow: View {
             Spacer(minLength: 4)
 
             if isCurrent {
-                Image(systemName: isPlaying ? "speaker.wave.2.fill" : "pause.fill")
+                Image(systemName: isPlaying ? "speaker.wave.2" : "pause")
                     .font(.system(size: 10))
                     .foregroundColor(Theme.accent(scheme))
             }

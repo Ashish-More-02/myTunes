@@ -51,7 +51,8 @@ struct SettingsView: View {
 
     private var header: some View {
         HStack(spacing: 16) {
-            IconBadge(systemName: "gearshape.fill", color: .gray, size: 52)
+            LineIcon(systemName: "gearshape", size: 34, weight: .light)
+                .foregroundColor(Theme.text(scheme))
             VStack(alignment: .leading, spacing: 4) {
                 Text("Settings")
                     .font(.system(size: 30, weight: .bold))

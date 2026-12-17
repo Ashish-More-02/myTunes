@@ -8,7 +8,7 @@ struct KeyboardSettingsSection: View {
 
     var body: some View {
         SettingsGroup("Keyboard", scheme: scheme) {
-            SettingsRow(icon: "keyboard.fill", color: .gray, title: "Play / Pause", scheme: scheme) {
+            SettingsRow(icon: "keyboard", title: "Play / Pause", scheme: scheme) {
                 Keycap(text: "Space", scheme: scheme)
             }
         }
@@ -20,19 +20,19 @@ struct AudioSettingsSection: View {
 
     var body: some View {
         SettingsGroup("Audio", scheme: scheme) {
-            SettingsInfoRow(icon: "waveform", color: .red, title: "Engine",
+            SettingsInfoRow(icon: "waveform", title: "Engine",
                             value: "AVFoundation · AVAudioPlayer", scheme: scheme)
             SettingsDivider(scheme: scheme)
-            SettingsInfoRow(icon: "hifispeaker.fill", color: .teal, title: "Playback quality",
+            SettingsInfoRow(icon: "hifispeaker", title: "Playback quality",
                             value: "Lossless, original bitrate", scheme: scheme)
             SettingsDivider(scheme: scheme)
-            SettingsInfoRow(icon: "doc.richtext.fill", color: .orange, title: "Supported formats",
+            SettingsInfoRow(icon: "doc.richtext", title: "Supported formats",
                             value: "mp3, m4a, aac, wav, aiff, flac", scheme: scheme)
             SettingsDivider(scheme: scheme)
-            SettingsInfoRow(icon: "speaker.wave.3.fill", color: .blue, title: "Output device",
+            SettingsInfoRow(icon: "speaker.wave.3", title: "Output device",
                             value: "System default", scheme: scheme)
             SettingsDivider(scheme: scheme)
-            SettingsInfoRow(icon: "slider.horizontal.3", color: .gray, title: "Sample rate / bit depth",
+            SettingsInfoRow(icon: "slider.horizontal.3", title: "Sample rate / bit depth",
                             value: "Inherited from source file", scheme: scheme)
         }
     }
@@ -52,10 +52,10 @@ struct AboutSettingsSection: View {
         SettingsGroup("About", scheme: scheme) {
             aboutCard
             SettingsDivider(scheme: scheme)
-            SettingsInfoRow(icon: "desktopcomputer", color: .blue, title: "Platform",
+            SettingsInfoRow(icon: "desktopcomputer", title: "Platform",
                             value: "macOS 13.0 or later", scheme: scheme)
             SettingsDivider(scheme: scheme)
-            SettingsInfoRow(icon: "hammer.fill", color: .gray, title: "Built with",
+            SettingsInfoRow(icon: "hammer", title: "Built with",
                             value: "SwiftUI · AVFoundation · FSEvents", scheme: scheme)
         }
     }

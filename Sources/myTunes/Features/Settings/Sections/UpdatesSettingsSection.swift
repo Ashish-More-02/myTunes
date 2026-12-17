@@ -8,7 +8,7 @@ struct UpdatesSettingsSection: View {
 
     var body: some View {
         SettingsGroup("Updates", scheme: scheme) {
-            SettingsRow(icon: "arrow.triangle.2.circlepath", color: .blue,
+            SettingsRow(icon: "arrow.triangle.2.circlepath",
                         title: statusTitle,
                         subtitle: statusSubtitle,
                         scheme: scheme) {
@@ -25,7 +25,7 @@ struct UpdatesSettingsSection: View {
 
             if let release = updates.availableRelease {
                 SettingsDivider(scheme: scheme)
-                SettingsRow(icon: "arrow.down.circle.fill", color: .green,
+                SettingsRow(icon: "arrow.down.circle",
                             title: "myTunes \(release.version.description) is available",
                             subtitle: installSubtitle(release),
                             scheme: scheme) {
@@ -34,7 +34,7 @@ struct UpdatesSettingsSection: View {
             }
 
             SettingsDivider(scheme: scheme)
-            SettingsRow(icon: "clock.badge.checkmark.fill", color: .gray,
+            SettingsRow(icon: "clock.badge.checkmark",
                         title: "Check automatically",
                         subtitle: "At launch and once a day. Asks GitHub for the latest version number; sends nothing about you or your music",
                         scheme: scheme) {

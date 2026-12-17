@@ -75,15 +75,15 @@ struct SidebarView: View {
 
     private var navigation: some View {
         VStack(spacing: 4) {
-            NavRow(icon: "music.note.house.fill", tint: Theme.musicPink, label: "Library",
+            NavRow(icon: "music.note.house", label: "Library",
                    isActive: nav == .library, scheme: scheme) {
                 nav = .library
             }
-            NavRow(icon: "music.note.list", tint: .orange, label: queueLabel,
+            NavRow(icon: "music.note.list", label: queueLabel,
                    isActive: nav == .queue, scheme: scheme) {
                 nav = .queue
             }
-            NavRow(icon: "gearshape.fill", tint: .gray, label: "Settings",
+            NavRow(icon: "gearshape", label: "Settings",
                    isActive: nav == .settings, scheme: scheme) {
                 nav = .settings
             }
@@ -98,9 +98,9 @@ struct SidebarView: View {
     private var chooseFolderButton: some View {
         Button(action: { player.pickFolder() }) {
             HStack(spacing: 10) {
-                Image(systemName: "folder.fill.badge.plus")
+                Image(systemName: "folder.badge.plus")
                     .font(.system(size: 17, weight: .medium))
-                    .symbolRenderingMode(.hierarchical)
+                    .symbolRenderingMode(.monochrome)
                     .foregroundColor(Theme.accent(scheme))
                 Text("Choose Folder")
                     .font(.system(size: 14, weight: .semibold))

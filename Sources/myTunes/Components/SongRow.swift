@@ -20,12 +20,12 @@ struct SongRow: View {
         HStack(spacing: 12) {
             ZStack {
                 if hover && !isReordering {
-                    Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 16, weight: .semibold))
+                    Image(systemName: isPlaying ? "pause" : "play")
+                        .font(.system(size: 16, weight: .regular))
                         .foregroundColor(Theme.text(scheme))
                 } else if isCurrent {
                     Image(systemName: "waveform")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.system(size: 17, weight: .regular))
                         .foregroundColor(Theme.accent(scheme))
                 } else {
                     Text("\(index + 1)")
@@ -39,7 +39,7 @@ struct SongRow: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(song.title)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.system(size: 17, weight: .regular))
                     .foregroundColor(isCurrent ? Theme.accent(scheme) : Theme.text(scheme))
                     .lineLimit(1)
                 Text(song.artist)

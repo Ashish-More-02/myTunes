@@ -89,7 +89,8 @@ private struct NoLibraryPrompt: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            IconBadge(systemName: "folder.fill.badge.plus", color: .blue, size: 56)
+            LineIcon(systemName: "folder.badge.plus", size: 38, weight: .light)
+                .foregroundColor(Theme.text(scheme))
             Text("No music folder yet")
                 .font(.system(size: 22, weight: .bold))
                 .foregroundColor(Theme.text(scheme))

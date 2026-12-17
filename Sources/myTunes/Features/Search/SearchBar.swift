@@ -20,7 +20,7 @@ struct SearchBar: View {
                 ChromeButton(size: 22, radius: 11, scheme: scheme) {
                     text = ""
                 } label: {
-                    Image(systemName: "xmark.circle.fill")
+                    Image(systemName: "xmark.circle")
                         .font(.system(size: 14))
                         .foregroundColor(Theme.secondaryText(scheme))
                 }

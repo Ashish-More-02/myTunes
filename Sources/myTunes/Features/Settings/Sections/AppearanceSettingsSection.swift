@@ -8,21 +8,21 @@ struct AppearanceSettingsSection: View {
 
     var body: some View {
         SettingsGroup("Appearance", scheme: scheme) {
-            SettingsRow(icon: "circle.lefthalf.filled", color: .indigo,
+            SettingsRow(icon: "circle.lefthalf.filled",
                         title: "Theme", subtitle: "Choose dark or light mode",
                         scheme: scheme) {
                 SquircleSegmented(
                     selection: $colorSchemeRaw,
                     options: [
-                        (value: "dark", label: "Dark", icon: "moon.fill"),
-                        (value: "light", label: "Light", icon: "sun.max.fill")
+                        (value: "dark", label: "Dark", icon: "moon"),
+                        (value: "light", label: "Light", icon: "sun.max")
                     ],
                     scheme: scheme
                 )
                 .frame(width: 240)
             }
             SettingsDivider(scheme: scheme)
-            SettingsRow(icon: "drop.fill", color: .cyan,
+            SettingsRow(icon: "drop",
                         title: "Style",
                         subtitle: scheme == .dark
                             ? "Solid blue, or frosted glass that shows your desktop"

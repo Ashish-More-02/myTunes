@@ -13,7 +13,7 @@ struct PlaybackSettingsSection: View {
 
     var body: some View {
         SettingsGroup("Playback", scheme: scheme) {
-            SettingsRow(icon: "speaker.wave.2.fill", color: .purple,
+            SettingsRow(icon: "speaker.wave.2",
                         title: "Default volume",
                         subtitle: "Applied each time the app launches",
                         scheme: scheme) {
@@ -27,7 +27,7 @@ struct PlaybackSettingsSection: View {
                     .buttonStyle(SquircleButtonStyle(variant: .prominent, scheme: scheme))
             }
             SettingsDivider(scheme: scheme)
-            SettingsRow(icon: "clock.arrow.circlepath", color: .orange,
+            SettingsRow(icon: "clock.arrow.circlepath",
                         title: "Resume where you left off",
                         subtitle: "Reopens your queue and last song at the same spot, paused",
                         scheme: scheme) {
@@ -36,7 +36,7 @@ struct PlaybackSettingsSection: View {
                     .toggleStyle(.switch)
             }
             SettingsDivider(scheme: scheme)
-            SettingsRow(icon: "menubar.rectangle", color: .blue,
+            SettingsRow(icon: "menubar.rectangle",
                         title: "Menu bar player",
                         subtitle: "Control playback from the menu bar, even with the window closed",
                         scheme: scheme) {
@@ -49,13 +49,13 @@ struct PlaybackSettingsSection: View {
 
     private var volumeSlider: some View {
         HStack(spacing: 10) {
-            Image(systemName: "speaker.fill")
+            Image(systemName: "speaker")
                 .font(.system(size: 13))
                 .foregroundColor(Theme.secondaryText(scheme))
             Slider(value: $defaultVolume, in: 0...1)
                 .tint(Theme.accent(scheme))
                 .frame(width: 180)
-            Image(systemName: "speaker.wave.3.fill")
+            Image(systemName: "speaker.wave.3")
                 .font(.system(size: 13))
                 .foregroundColor(Theme.secondaryText(scheme))
             Text("\(Int(defaultVolume * 100))%")

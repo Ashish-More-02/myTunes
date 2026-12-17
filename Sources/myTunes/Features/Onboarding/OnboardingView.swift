@@ -136,26 +136,30 @@ struct OnboardingView: View {
 // MARK: - Shared pieces
 
 /// Big icon + title + body text used at the top of each step.
+/// `hero` makes everything larger, for the closing "You're all set" step.
 private struct StepHeader: View {
     let icon: String
-    let color: Color
     let title: String
     let message: String
+    var hero: Bool = false
     let scheme: ColorScheme
 
     var body: some View {
-        VStack(spacing: 14) {
-            IconBadge(systemName: icon, color: color, size: 64)
+        VStack(spacing: hero ? 18 : 14) {
+            LineIcon(systemName: icon, size: hero ? 70 : 48, weight: .light)
+                .foregroundColor(hero ? Theme.accent(scheme) : Theme.text(scheme))
+                .padding(.bottom, hero ? 8 : 0)
             Text(title)
-                .font(.system(size: 28, weight: .bold))
+                .font(.system(size: hero ? 42 : 31, weight: .bold))
                 .foregroundColor(Theme.text(scheme))
                 .multilineTextAlignment(.center)
             Text(message)
-                .font(.system(size: 15))
+                .font(.system(size: hero ? 18 : 16))
+                .lineSpacing(3)
                 .foregroundColor(Theme.secondaryText(scheme))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 520)
+                .frame(maxWidth: hero ? 600 : 560)
         }
     }
 }
@@ -168,48 +172,50 @@ private struct WelcomeStep: View {
     var body: some View {
         VStack(spacing: 28) {
             AppLogo {
-                IconBadge(systemName: "music.note", color: Theme.musicPink, size: 104)
+                IconBadge(systemName: "music.note", color: Theme.musicPink, size: 116)
             }
-            .frame(width: 104, height: 104)
-            .squircleClip(radius: 24)
-            .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
+            .frame(width: 116, height: 116)
+            .squircleClip(radius: 26)
+            .shadow(color: .black.opacity(0.25), radius: 14, y: 7)
 
-            VStack(spacing: 10) {
+            VStack(spacing: 12) {
                 Text("Welcome to myTunes")
-                    .font(.system(size: 34, weight: .bold))
+                    .font(.system(size: 38, weight: .bold))
                     .foregroundColor(Theme.text(scheme))
                 Text("A simple, offline player for the music files you already own.\nLet's get you set up. It only takes a minute.")
-                    .font(.system(size: 15))
+                    .font(.system(size: 16))
+                    .lineSpacing(3)
                     .foregroundColor(Theme.secondaryText(scheme))
                     .multilineTextAlignment(.center)
             }
 
-            HStack(spacing: 14) {
-                highlight(icon: "folder.fill", color: Theme.folderBlue,
+            HStack(spacing: 16) {
+                highlight(icon: "folder",
                           title: "Your folders", text: "Plays music straight from folders on your Mac")
-                highlight(icon: "lock.fill", color: .green,
+                highlight(icon: "lock",
                           title: "Private", text: "No account, no network, no tracking")
-                highlight(icon: "hifispeaker.fill", color: .orange,
+                highlight(icon: "hifispeaker",
                           title: "Lossless", text: "Plays every file at its original quality")
             }
         }
         .padding(.horizontal, 40)
     }
 
-    private func highlight(icon: String, color: Color, title: String, text: String) -> some View {
-        VStack(spacing: 8) {
-            IconBadge(systemName: icon, color: color, size: 32)
+    private func highlight(icon: String, title: String, text: String) -> some View {
+        VStack(spacing: 9) {
+            LineIcon(systemName: icon, size: 25)
+                .foregroundColor(Theme.text(scheme))
             Text(title)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 15.5, weight: .semibold))
                 .foregroundColor(Theme.text(scheme))
             Text(text)
-                .font(.system(size: 12))
+                .font(.system(size: 13))
                 .foregroundColor(Theme.secondaryText(scheme))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(14)
-        .frame(width: 180, height: 128, alignment: .top)
+        .padding(16)
+        .frame(width: 205, height: 150, alignment: .top)
         .squircle(Theme.hover(scheme), radius: Theme.R.lg)
     }
 }
@@ -224,7 +230,7 @@ private struct LibraryStep: View {
     var body: some View {
         VStack(spacing: 24) {
             StepHeader(
-                icon: "folder.fill.badge.plus", color: .blue,
+                icon: "folder.badge.plus",
                 title: "Choose your music folder",
                 message: "Pick the folder where you keep your music. myTunes scans it and every subfolder, then watches it for new songs. Your files are never copied or uploaded.",
                 scheme: scheme
@@ -233,7 +239,7 @@ private struct LibraryStep: View {
             folderBox
 
             Text("Supports MP3, M4A, AAC, WAV, AIFF and FLAC")
-                .font(.system(size: 12))
+                .font(.system(size: 13))
                 .foregroundColor(Theme.secondaryText(scheme))
         }
         .padding(.horizontal, 48)
@@ -250,7 +256,7 @@ private struct LibraryStep: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 120)
+        .frame(height: 135)
         .squircle(isDropTargeted ? Theme.accent(scheme).opacity(0.12) : Theme.hover(scheme), radius: Theme.R.xl)
         .overlay(
             Squircle(radius: Theme.R.xl)
@@ -272,7 +278,7 @@ private struct LibraryStep: View {
             }
             .buttonStyle(SquircleButtonStyle(variant: .prominent, scheme: scheme))
             Text("or drag a folder here from Finder")
-                .font(.system(size: 13))
+                .font(.system(size: 14))
                 .foregroundColor(Theme.secondaryText(scheme))
         }
     }
@@ -288,18 +294,19 @@ private struct LibraryStep: View {
 
     private func chosen(_ url: URL) -> some View {
         HStack(spacing: 16) {
-            IconBadge(systemName: "checkmark", color: .green, size: 44)
-            VStack(alignment: .leading, spacing: 4) {
+            LineIcon(systemName: "checkmark.circle", size: 33, weight: .light)
+                .foregroundColor(Theme.text(scheme))
+            VStack(alignment: .leading, spacing: 5) {
                 Text(url.lastPathComponent)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.system(size: 18, weight: .semibold))
                     .foregroundColor(Theme.text(scheme))
                 Text(url.path)
-                    .font(.system(size: 12))
+                    .font(.system(size: 13))
                     .foregroundColor(Theme.secondaryText(scheme))
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Text(summary)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 14, weight: .medium))
                     .foregroundColor(Theme.accent(scheme))
             }
             Spacer(minLength: 12)
@@ -338,55 +345,55 @@ private struct TourStep: View {
 
     private struct Tip: Identifiable {
         let icon: String
-        let color: Color
         let title: String
         let text: String
         var id: String { title }
     }
 
     private let tips: [Tip] = [
-        Tip(icon: "sidebar.left", color: Theme.folderBlue, title: "Browse by folder",
+        Tip(icon: "sidebar.left", title: "Browse by folder",
             text: "Your folder tree lives in the sidebar. Click a folder to see its songs."),
-        Tip(icon: "play.fill", color: Theme.musicPink, title: "Click to play",
+        Tip(icon: "play", title: "Click to play",
             text: "Click a song to play it. myTunes carries on through the rest of the list."),
-        Tip(icon: "music.note.list", color: .orange, title: "Build a queue",
+        Tip(icon: "music.note.list", title: "Build a queue",
             text: "Right-click any song and choose Add to Queue to line it up."),
-        Tip(icon: "hand.draw.fill", color: .purple, title: "Drag & drop",
+        Tip(icon: "hand.draw", title: "Drag & drop",
             text: "Drag songs between folders to move the files, or drop files in from Finder."),
-        Tip(icon: "folder.fill.badge.plus", color: .green, title: "Playlists are folders",
+        Tip(icon: "folder.badge.plus", title: "Playlists are folders",
             text: "Want a playlist? Create a subfolder (+ in the sidebar) and drag songs into it."),
-        Tip(icon: "gearshape.fill", color: .teal, title: "Make it yours",
+        Tip(icon: "gearshape", title: "Make it yours",
             text: "Pick a theme, rescan your library or replay this guide in Settings.")
     ]
 
     var body: some View {
-        VStack(spacing: 26) {
-            VStack(spacing: 8) {
+        VStack(spacing: 28) {
+            VStack(spacing: 9) {
                 Text("How myTunes works")
-                    .font(.system(size: 28, weight: .bold))
+                    .font(.system(size: 31, weight: .bold))
                     .foregroundColor(Theme.text(scheme))
                 Text("A few things worth knowing before you dive in.")
-                    .font(.system(size: 15))
+                    .font(.system(size: 16))
                     .foregroundColor(Theme.secondaryText(scheme))
             }
 
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible())], spacing: 14) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 15), GridItem(.flexible())], spacing: 15) {
                 ForEach(tips) { tip in
-                    HStack(alignment: .top, spacing: 12) {
-                        IconBadge(systemName: tip.icon, color: tip.color, size: 32)
-                        VStack(alignment: .leading, spacing: 3) {
+                    HStack(alignment: .top, spacing: 13) {
+                        LineIcon(systemName: tip.icon, size: 20)
+                            .foregroundColor(Theme.text(scheme))
+                        VStack(alignment: .leading, spacing: 4) {
                             Text(tip.title)
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.system(size: 15, weight: .semibold))
                                 .foregroundColor(Theme.text(scheme))
                             Text(tip.text)
-                                .font(.system(size: 12.5))
+                                .font(.system(size: 13))
                                 .foregroundColor(Theme.secondaryText(scheme))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 0)
                     }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
+                    .padding(16)
+                    .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
                     .squircle(Theme.hover(scheme), radius: Theme.R.lg)
                 }
             }
@@ -403,10 +410,10 @@ private struct ReadyStep: View {
 
     var body: some View {
         StepHeader(
-            icon: player.folderURL == nil ? "hand.wave.fill" : "checkmark.seal.fill",
-            color: player.folderURL == nil ? .orange : .green,
+            icon: player.folderURL == nil ? "hand.wave" : "checkmark.seal",
             title: "You're all set",
             message: message,
+            hero: true,
             scheme: scheme
         )
         .padding(.horizontal, 48)

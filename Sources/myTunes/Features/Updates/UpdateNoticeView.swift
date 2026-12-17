@@ -13,7 +13,7 @@ struct UpdateNoticeView: View {
             HStack(spacing: 10) {
                 Button(action: { updates.performPrimaryAction(release) }) {
                     HStack(spacing: 10) {
-                        Image(systemName: "arrow.down.circle.fill")
+                        Image(systemName: "arrow.down.circle")
                             .font(.system(size: 20))
                             .foregroundColor(Theme.accent(scheme))
                         VStack(alignment: .leading, spacing: 4) {

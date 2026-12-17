@@ -76,10 +76,10 @@ struct FolderTreeNodeView: View {
                 }
             }
 
-            Image(systemName: node.isRoot ? "music.note.house.fill" : "folder.fill")
+            Image(systemName: node.isRoot ? "music.note.house" : "folder")
                 .font(.system(size: 15))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundColor(isSelected ? Theme.accent(scheme) : Theme.folderBlue)
+                .symbolRenderingMode(.monochrome)
+                .foregroundColor(isSelected ? Theme.accent(scheme) : Theme.secondaryText(scheme))
                 .frame(width: 20)
 
             Text(node.isRoot ? "All Songs" : node.name)
@@ -109,24 +109,39 @@ struct FolderTreeNodeView: View {
 
     @ViewBuilder
     private var folderMenu: some View {
-        Button("New Subfolder…") {
+        Button {
             onRequestNewFolder(node.url)
+        } label: {
+            Label("New Subfolder…", systemImage: "folder.badge.plus")
+                .labelStyle(.titleAndIcon)
         }
-        Button("Reveal in Finder") {
+        Button {
             player.revealInFinder(node.url)
+        } label: {
+            Label("Reveal in Finder", systemImage: "folder")
+                .labelStyle(.titleAndIcon)
         }
         if !node.isRoot {
             Divider()
-            Button("Move Up") { player.moveFolderUp(node.url) }
-            Button("Move Down") { player.moveFolderDown(node.url) }
+            Button { player.moveFolderUp(node.url) } label: {
+                Label("Move Up", systemImage: "arrow.up")
+                    .labelStyle(.titleAndIcon)
+            }
+            Button { player.moveFolderDown(node.url) } label: {
+                Label("Move Down", systemImage: "arrow.down")
+                    .labelStyle(.titleAndIcon)
+            }
             Divider()
-            Button("Delete \"\(node.name)\"…", role: .destructive) {
+            Button(role: .destructive) {
                 confirmTrash(
                     title: "Delete \"\(node.name)\"?",
                     info: "The folder and everything inside it will be moved to the Trash."
                 ) {
                     player.deleteFolder(node.url)
                 }
+            } label: {
+                Label("Delete \"\(node.name)\"…", systemImage: "trash")
+                    .labelStyle(.titleAndIcon)
             }
         }
     }

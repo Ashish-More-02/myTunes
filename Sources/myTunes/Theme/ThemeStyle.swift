@@ -37,8 +37,8 @@ enum ThemeStyle: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
-        case .blue, .cream: return "square.fill"
-        case .blueGlass, .graphiteGlass, .frostGlass: return "drop.fill"
+        case .blue, .cream: return "square"
+        case .blueGlass, .graphiteGlass, .frostGlass: return "drop"
         }
     }
 

@@ -54,9 +54,9 @@ struct PlayerBar: View {
 
     private var volumeControl: some View {
         HStack(spacing: 8) {
-            Image(systemName: player.volume < 0.01 ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                .font(.system(size: 16, weight: .medium))
-                .symbolRenderingMode(.hierarchical)
+            Image(systemName: player.volume < 0.01 ? "speaker.slash" : "speaker.wave.2")
+                .font(.system(size: 16, weight: .regular))
+                .symbolRenderingMode(.monochrome)
                 .foregroundColor(Theme.text(scheme))
                 .frame(width: 22)
             Slider(value: Binding(

@@ -3,7 +3,6 @@ import SwiftUI
 /// One navigation entry in the sidebar (Library / Queue / Settings).
 struct NavRow: View {
     let icon: String
-    var tint: Color = .gray
     let label: String
     let isActive: Bool
     let scheme: ColorScheme
@@ -13,7 +12,7 @@ struct NavRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                IconBadge(systemName: icon, color: tint, size: 26)
+                LineIcon(systemName: icon)
                 Text(label)
                     .font(.system(size: 15, weight: isActive ? .semibold : .medium))
                 Spacer()

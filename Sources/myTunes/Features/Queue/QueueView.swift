@@ -41,6 +41,7 @@ struct QueueView: View {
                     player.clearQueue()
                 } label: {
                     Label("Clear Queue", systemImage: "trash")
+                        .labelStyle(.titleAndIcon)
                 }
                 .buttonStyle(SquircleButtonStyle(variant: .destructive, scheme: scheme))
             }
@@ -97,25 +98,37 @@ struct QueueView: View {
 
     @ViewBuilder
     private func queueItemMenu(at index: Int) -> some View {
-        Button("Play") { player.playQueueItem(at: index) }
+        Button { player.playQueueItem(at: index) } label: {
+            Label("Play", systemImage: "play")
+                .labelStyle(.titleAndIcon)
+        }
         Divider()
-        Button("Move Up") {
+        Button {
             withAnimation(.listReorder) {
                 player.moveQueueItemUp(at: index)
             }
+        } label: {
+            Label("Move Up", systemImage: "arrow.up")
+                .labelStyle(.titleAndIcon)
         }
         .disabled(index == 0)
-        Button("Move Down") {
+        Button {
             withAnimation(.listReorder) {
                 player.moveQueueItemDown(at: index)
             }
+        } label: {
+            Label("Move Down", systemImage: "arrow.down")
+                .labelStyle(.titleAndIcon)
         }
         .disabled(index == player.playbackQueue.count - 1)
         Divider()
-        Button("Remove from Queue", role: .destructive) {
+        Button(role: .destructive) {
             withAnimation(.listReorder) {
                 player.removeFromQueue(at: index)
             }
+        } label: {
+            Label("Remove from Queue", systemImage: "minus.circle")
+                .labelStyle(.titleAndIcon)
         }
     }
 }

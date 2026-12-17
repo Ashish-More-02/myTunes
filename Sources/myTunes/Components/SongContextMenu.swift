@@ -30,34 +30,52 @@ struct SongContextMenu: View {
     var allowsDelete: Bool = true
 
     var body: some View {
-        Button("Play", action: onPlay)
-        Button("Add to Queue") {
+        Button(action: onPlay) {
+            Label("Play", systemImage: "play")
+                .labelStyle(.titleAndIcon)
+        }
+        Button {
             player.addToQueue(song)
+        } label: {
+            Label("Add to Queue", systemImage: "text.badge.plus")
+                .labelStyle(.titleAndIcon)
         }
         if let reorder {
             Divider()
-            Button("Move Up") {
+            Button {
                 withAnimation(.listReorder) { reorder.moveUp() }
+            } label: {
+                Label("Move Up", systemImage: "arrow.up")
+                    .labelStyle(.titleAndIcon)
             }
             .disabled(!reorder.canMoveUp)
-            Button("Move Down") {
+            Button {
                 withAnimation(.listReorder) { reorder.moveDown() }
+            } label: {
+                Label("Move Down", systemImage: "arrow.down")
+                    .labelStyle(.titleAndIcon)
             }
             .disabled(!reorder.canMoveDown)
         }
         Divider()
-        Button("Reveal in Finder") {
+        Button {
             player.revealInFinder(song.url)
+        } label: {
+            Label("Reveal in Finder", systemImage: "folder")
+                .labelStyle(.titleAndIcon)
         }
         if allowsDelete {
             Divider()
-            Button("Delete \"\(song.title)\"…", role: .destructive) {
+            Button(role: .destructive) {
                 confirmTrash(
                     title: "Delete \"\(song.title)\"?",
                     info: "The file will be moved to the Trash."
                 ) {
                     player.deleteSong(song)
                 }
+            } label: {
+                Label("Delete \"\(song.title)\"…", systemImage: "trash")
+                    .labelStyle(.titleAndIcon)
             }
         }
     }

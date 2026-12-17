@@ -21,24 +21,24 @@ struct FeaturesWindowView: View {
 
     private static let features: [(icon: String, text: String)] = [
         ("sparkles", "Welcome guide to set up your library"),
-        ("folder.fill", "Expandable folder tree in the sidebar"),
-        ("hand.draw.fill", "Drag songs between folders: files move on disk"),
-        ("square.and.arrow.down.fill", "Drop audio files from Finder onto a folder"),
-        ("folder.fill.badge.plus", "Create and reorder folders inline"),
+        ("folder", "Expandable folder tree in the sidebar"),
+        ("hand.draw", "Drag songs between folders: files move on disk"),
+        ("square.and.arrow.down", "Drop audio files from Finder onto a folder"),
+        ("folder.badge.plus", "Create and reorder folders inline"),
         ("magnifyingglass", "Recursive scanning across subfolders"),
-        ("forward.end.fill", "Auto-advance through your queue"),
+        ("forward.end", "Auto-advance through your queue"),
         ("shuffle", "Shuffle and repeat (all or one)"),
         ("menubar.rectangle", "Mini player in the menu bar"),
         ("airpodspro", "Media keys, AirPods and Control Center"),
         ("clock.arrow.circlepath", "Resume where you left off"),
-        ("photo.fill", "Embedded album artwork and ID3 metadata"),
-        ("playpause.fill", "Play, pause, previous, next, seek and volume"),
-        ("keyboard.fill", "Spacebar for quick play / pause"),
-        ("eye.fill", "Watches your folder for new songs"),
-        ("externaldrive.fill", "Remembers your library across launches"),
+        ("photo", "Embedded album artwork and ID3 metadata"),
+        ("playpause", "Play, pause, previous, next, seek and volume"),
+        ("keyboard", "Spacebar for quick play / pause"),
+        ("eye", "Watches your folder for new songs"),
+        ("externaldrive", "Remembers your library across launches"),
         ("circle.lefthalf.filled", "Dark and light themes with glass styles"),
-        ("arrow.down.circle.fill", "Optional check for new versions on GitHub"),
-        ("lock.fill", "No telemetry: works fully offline")
+        ("arrow.down.circle", "Optional check for new versions on GitHub"),
+        ("lock", "No telemetry: works fully offline")
     ]
 
     var body: some View {
@@ -52,9 +52,9 @@ struct FeaturesWindowView: View {
                 ForEach(Self.features, id: \.text) { f in
                     HStack(spacing: 12) {
                         Image(systemName: f.icon)
-                            .font(.system(size: 15, weight: .medium))
+                            .font(.system(size: 15, weight: .regular))
                             .symbolRenderingMode(.monochrome)
-                            .foregroundColor(.blue)
+                            .foregroundColor(Theme.text(scheme))
                             .frame(width: 24)
                         Text(f.text)
                             .font(.system(size: 14))

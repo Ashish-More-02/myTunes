@@ -8,19 +8,19 @@ struct LibrarySettingsSection: View {
 
     var body: some View {
         SettingsGroup("Library", scheme: scheme) {
-            SettingsInfoRow(icon: "folder.fill", color: .blue, title: "Music folder",
+            SettingsInfoRow(icon: "folder", title: "Music folder",
                             value: player.folderURL?.path ?? "Not selected", scheme: scheme)
             SettingsDivider(scheme: scheme)
-            SettingsInfoRow(icon: "music.note", color: Theme.musicPink, title: "Songs",
+            SettingsInfoRow(icon: "music.note", title: "Songs",
                             value: "\(player.songs.count)", scheme: scheme)
             SettingsDivider(scheme: scheme)
-            SettingsInfoRow(icon: "rectangle.stack.fill", color: .orange, title: "Folders",
+            SettingsInfoRow(icon: "rectangle.stack", title: "Folders",
                             value: "\(player.folders.count)", scheme: scheme)
             SettingsDivider(scheme: scheme)
-            SettingsInfoRow(icon: "internaldrive.fill", color: .gray, title: "Cache file",
+            SettingsInfoRow(icon: "internaldrive", title: "Cache file",
                             value: LibraryStore.shared.storagePath, scheme: scheme)
             SettingsDivider(scheme: scheme)
-            SettingsRow(icon: "arrow.triangle.2.circlepath", color: .green,
+            SettingsRow(icon: "arrow.triangle.2.circlepath",
                         title: "Auto-detect new files",
                         subtitle: "Rescans when songs are added to or removed from the folder",
                         scheme: scheme) {
@@ -29,7 +29,7 @@ struct LibrarySettingsSection: View {
                     .toggleStyle(.switch)
             }
             SettingsDivider(scheme: scheme)
-            SettingsRow(icon: "sparkles", color: .purple,
+            SettingsRow(icon: "sparkles",
                         title: "Welcome guide",
                         subtitle: "Walks you through choosing a music folder and using myTunes",
                         scheme: scheme) {

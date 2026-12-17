@@ -35,7 +35,6 @@ struct SettingsGroup<Content: View>: View {
 /// One row of a settings group: coloured icon badge, title, optional subtitle, control on the right.
 struct SettingsRow<Trailing: View>: View {
     let icon: String
-    let color: Color
     let title: String
     var subtitle: String? = nil
     let scheme: ColorScheme
@@ -43,7 +42,8 @@ struct SettingsRow<Trailing: View>: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            IconBadge(systemName: icon, color: color, size: 30)
+            LineIcon(systemName: icon, size: 18)
+                .foregroundColor(Theme.text(scheme))
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.system(size: 15, weight: .medium))
@@ -66,13 +66,12 @@ struct SettingsRow<Trailing: View>: View {
 /// A read-only settings row: icon, label, and a selectable value on the right.
 struct SettingsInfoRow: View {
     let icon: String
-    let color: Color
     let title: String
     let value: String
     let scheme: ColorScheme
 
     var body: some View {
-        SettingsRow(icon: icon, color: color, title: title, scheme: scheme) {
+        SettingsRow(icon: icon, title: title, scheme: scheme) {
             Text(value)
                 .font(.system(size: 14))
                 .foregroundColor(Theme.secondaryText(scheme))
@@ -90,7 +89,7 @@ struct SettingsDivider: View {
     var body: some View {
         Theme.divider(scheme)
             .frame(height: 1)
-            .padding(.leading, 46)
+            .padding(.leading, 39)
     }
 }
 
