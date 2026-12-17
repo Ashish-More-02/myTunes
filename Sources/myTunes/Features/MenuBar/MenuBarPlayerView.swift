@@ -9,18 +9,12 @@ import AppKit
 /// playing: position ticks only redraw the seek bar.
 struct MenuBarPlayerView: View {
     @ObservedObject var player: MusicPlayer
-    @AppStorage(PreferenceKeys.colorScheme) private var colorSchemeRaw: String = "dark"
-    @AppStorage(PreferenceKeys.darkThemeStyle) private var darkStyleRaw: String = ThemeStyle.graphiteGlass.rawValue
-    @AppStorage(PreferenceKeys.lightThemeStyle) private var lightStyleRaw: String = ThemeStyle.cream.rawValue
+    @CurrentAppearance private var appearance
 
-    private var scheme: ColorScheme {
-        colorSchemeRaw == "light" ? .light : .dark
-    }
+    private var scheme: ColorScheme { appearance.scheme }
 
     /// Same resolution as `ContentView`, so any themed surface in here matches the window.
-    private var style: ThemeStyle {
-        ThemeStyle.resolve(scheme == .dark ? darkStyleRaw : lightStyleRaw, for: scheme)
-    }
+    private var style: ThemeStyle { appearance.style }
 
     var body: some View {
         VStack(spacing: 14) {

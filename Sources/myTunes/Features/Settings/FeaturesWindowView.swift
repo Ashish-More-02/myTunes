@@ -2,22 +2,15 @@ import SwiftUI
 
 /// The "Features" window, opened from the ⓘ button at the bottom of Settings.
 /// A plain list of what myTunes can do, with monochrome blue symbols.
-/// Reads the appearance prefs itself, like the menu-bar player, so it matches the main window.
+/// Reads the appearance itself, like the menu-bar player, so it matches the main window.
 struct FeaturesWindowView: View {
     /// The `Window` scene id in `MyTunesApp`, used with `openWindow(id:)`.
     static let windowID = "features"
 
-    @AppStorage(PreferenceKeys.colorScheme) private var colorSchemeRaw: String = "dark"
-    @AppStorage(PreferenceKeys.darkThemeStyle) private var darkStyleRaw: String = ThemeStyle.graphiteGlass.rawValue
-    @AppStorage(PreferenceKeys.lightThemeStyle) private var lightStyleRaw: String = ThemeStyle.cream.rawValue
+    @CurrentAppearance private var appearance
 
-    private var scheme: ColorScheme {
-        colorSchemeRaw == "light" ? .light : .dark
-    }
-
-    private var style: ThemeStyle {
-        ThemeStyle.resolve(scheme == .dark ? darkStyleRaw : lightStyleRaw, for: scheme)
-    }
+    private var scheme: ColorScheme { appearance.scheme }
+    private var style: ThemeStyle { appearance.style }
 
     private static let features: [(icon: String, text: String)] = [
         ("sparkles", "Welcome guide to set up your library"),

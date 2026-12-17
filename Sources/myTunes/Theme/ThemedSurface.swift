@@ -55,9 +55,9 @@ private struct ThemedSurfaceModifier<S: InsettableShape>: ViewModifier {
 
     private var solidColor: Color {
         switch surface {
-        case .window: return Theme.background(scheme)
-        case .panel: return Theme.panel(scheme)
-        case .bar: return Theme.barBackground(scheme)
+        case .window: return style.window
+        case .panel: return style.panel
+        case .bar: return style.bar
         }
     }
 
@@ -70,13 +70,13 @@ private struct ThemedSurfaceModifier<S: InsettableShape>: ViewModifier {
                     material: scheme == .dark ? .hudWindow : .underWindowBackground,
                     scheme: scheme
                 )
-                style.windowTint
+                style.window
             }
             .clipShape(shape)
         case .panel, .bar:
             ZStack {
                 shape.fill(surface == .bar ? .regularMaterial : .ultraThinMaterial)
-                shape.fill(style.panelTint)
+                shape.fill(surface == .bar ? style.bar : style.panel)
                 // Bright top edge, faint bottom edge: the light catching the glass.
                 shape.strokeBorder(
                     LinearGradient(

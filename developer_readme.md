@@ -13,6 +13,19 @@ open myTunes.app
 
 Requires macOS 13.0 or later. Plain Swift Package (no Xcode project); SwiftPM picks up every `.swift` file under `Sources/myTunes/` automatically, so new files and folders need no registration.
 
+## Free and Pro builds
+
+This repo is the free, open-source app (MIT, see `LICENSE`). Paid "myTunes Pro" features live in a separate private package, `myTunes-Pro`, which is not part of this repo.
+
+- `Package.swift` includes it only when it is checked out next to this repo (`../myTunes-Pro`). Then the app links `MyTunesPro` and compiles with the `PREMIUM` flag.
+- Code that uses Pro features is wrapped in `#if PREMIUM … #endif`. Without the private package, that code is skipped and you get the free app. **Contributors don't need anything extra: `swift build` just works.**
+- `MYTUNES_FREE=1 swift build` (or `./build_app.sh`) forces a free build when the Pro package is present. Build both before a release to be sure the free app still compiles.
+- In Pro builds, `build_app.sh` compiles the build day into the app (it fills in `BuildDate.swift` in the private package, then restores it). Pro licenses cover versions built on or before their "updates until" date.
+- Pro builds add **Settings → myTunes Pro** at the top of Settings (`ProSettingsSection.swift`): the license key only, stored in UserDefaults as `proLicenseKey`, and an "Explore all Pro features" row.
+- **Pro features live on their own page** (`Features/Pro/ProFeaturesView.swift`), which `SettingsView` shows in place of the settings list. They're never added to the normal Settings sections. Without a license, the page is a preview.
+- Pro window styles: `ThemeStyle+Pro.swift` and `Features/Pro/ProThemesGrid.swift`. `ThemeStyle` is a struct, not an enum, so styles can come from outside the app. `resolve(...)` ignores a Pro style without a valid license.
+- Root views (each window or panel) read the scheme and style with `@CurrentAppearance`, never from the preferences directly. It also watches the license, so a removed license takes effect everywhere at once.
+
 ## Project layout
 
 ```
@@ -38,7 +51,7 @@ myTunes/
 | Folder | File | What's in it |
 |---|---|---|
 | **App** | `MyTunesApp.swift` | `@main`: owns the single `MusicPlayer` and `UpdateState`; the main `WindowGroup`, the Features `Window`, the menu-bar `MenuBarExtra`, and the Check for Updates… menu command |
-| | `ContentView.swift` | Root layout: sidebar · selected screen · player bar, or the full-window welcome guide until it is finished. Owns appearance prefs |
+| | `ContentView.swift` | Root layout: sidebar · selected screen · player bar, or the full-window welcome guide until it is finished |
 | | `NavItem.swift` | The screens: `.library`, `.queue`, `.settings` |
 | **Models** | `Song.swift` | `Song` model (Codable, equality by URL, `relocated(to:)`). No artwork: see `ArtworkCache` |
 | | `Song+Metadata.swift` | Reading title / artist / album / duration / artwork from files (AVFoundation) |
@@ -67,6 +80,7 @@ myTunes/
 | | `+Persistence.swift` | UserDefaults reads/writes + `saveSnapshot()` |
 | **Theme** | `Theme.swift` | Palette, radii (`Theme.R`), semantic colours, `Animation.listReorder` |
 | | `ThemeStyle.swift` | Solid / glass styles per scheme + `\.themeStyle` environment value |
+| | `CurrentAppearance.swift` | `@CurrentAppearance`: the current scheme and style, for any view. Redraws on preference and license changes |
 | | `ThemedSurface.swift` | `.themedSurface(_:scheme:)` modifier (solid colour or blurred glass) |
 | | `Squircle.swift` | Continuous-corner shape + `.squircle` / `.squircleStroke` / `.squircleClip` |
 | **Components** | `SongRow.swift` | Big song row + `SongListHeader` (`# TITLE DURATION`) |
@@ -153,6 +167,7 @@ Services (Services/) + Models (Models/)  ── no SwiftUI, no app state
 | | `autoCheckForUpdates` | `Bool`, missing = `false` |
 | | `skippedUpdateVersion` | release tag whose sidebar notice was dismissed, e.g. `"v3.1.0"` |
 | | `lastUpdateCheck` | `Date` of the last successful update check |
+| | `proLicenseKey` | Pro builds only: the entered license key, re-verified at every launch |
 | App Support | `myTunes/library.json` | `{ folderURL, songs: [{id, title, artist, album, duration}] }` |
 | | `myTunes/playback.json` | `{ queue: [URL], unshuffledQueue: [URL], currentURL, position }` |
 

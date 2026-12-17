@@ -10,8 +10,31 @@ ICNS="AppIcon.icns"
 
 cd "$(dirname "$0")"
 
-echo "→ Building release..."
+# Free or Pro: Package.swift includes the private Pro package when ../myTunes-Pro
+# exists (unless MYTUNES_FREE=1). This just reports which one you're building.
+if [ -z "$MYTUNES_FREE" ] && [ -f "../myTunes-Pro/Package.swift" ]; then
+    EDITION="Pro"
+else
+    EDITION="Free"
+fi
+
+echo "→ Building release ($EDITION edition)..."
+if [ "$EDITION" = "Pro" ]; then
+    # The build day decides which Pro licenses cover this version: a key with
+    # "updates until" on or after this day unlocks it (see ProLicenseManager).
+    # Compile it in, then set it back to nil, even if the build fails.
+    DATE_FILE="../myTunes-Pro/Sources/MyTunesPro/BuildDate.swift"
+    set_build_date() { sed -i '' "s/^\( *static let value: String? = \).*/\1$1/" "$DATE_FILE"; }
+    BUILD_DAY="$(date -u +%Y-%m-%d)"
+    trap 'set_build_date nil' EXIT
+    set_build_date "\"$BUILD_DAY\""
+    grep -q "= \"$BUILD_DAY\"" "$DATE_FILE" || { echo "✗ Couldn't set the build date in $DATE_FILE"; exit 1; }
+fi
 swift build -c release
+if [ "$EDITION" = "Pro" ]; then
+    set_build_date nil
+    trap - EXIT
+fi
 
 echo "→ Creating $APP_BUNDLE..."
 rm -rf "$APP_BUNDLE"
@@ -52,8 +75,13 @@ fi
 # Seal the whole bundle with an ad-hoc signature. Install and Relaunch refuses
 # an update whose signature is missing or doesn't match its files.
 echo "→ Signing (ad-hoc)..."
-codesign --force --sign - "$APP_BUNDLE"
+# macOS ties folder permissions to the app's "designated requirement". For ad-hoc
+# signatures that defaults to a hash of this exact build, so every new build would
+# ask for the music folder again. Naming the bundle id instead keeps it stable.
+# (With a Developer ID, drop -r: the default requirement is then stable and stronger.)
+BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" Info.plist)
+codesign --force --sign - -r "=designated => identifier \"$BUNDLE_ID\"" "$APP_BUNDLE"
 codesign --verify --strict "$APP_BUNDLE"
 
-echo "✓ Built $APP_BUNDLE"
+echo "✓ Built $APP_BUNDLE ($EDITION edition)"
 echo "  Run: open $APP_BUNDLE"

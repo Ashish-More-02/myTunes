@@ -4,19 +4,41 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var player: MusicPlayer
     let updates: UpdateState
-    @Binding var colorSchemeRaw: String
-    /// The style preference for the *current* scheme (dark and light are stored separately).
-    @Binding var styleRaw: String
     let scheme: ColorScheme
 
     @Environment(\.openWindow) private var openWindow
+    #if PREMIUM
+    /// Showing the myTunes Pro page instead of the settings list.
+    @State private var showingPro = false
+    #endif
 
     var body: some View {
+        #if PREMIUM
+        if showingPro {
+            ProFeaturesView(scheme: scheme) {
+                withAnimation(.easeInOut(duration: 0.2)) { showingPro = false }
+            }
+            .transition(.move(edge: .trailing).combined(with: .opacity))
+        } else {
+            settingsList
+                .transition(.move(edge: .leading).combined(with: .opacity))
+        }
+        #else
+        settingsList
+        #endif
+    }
+
+    private var settingsList: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 header
+                #if PREMIUM
+                ProSettingsSection(scheme: scheme) {
+                    withAnimation(.easeInOut(duration: 0.2)) { showingPro = true }
+                }
+                #endif
                 UpdatesSettingsSection(updates: updates, scheme: scheme)
-                AppearanceSettingsSection(colorSchemeRaw: $colorSchemeRaw, styleRaw: $styleRaw, scheme: scheme)
+                AppearanceSettingsSection(scheme: scheme)
                 LibrarySettingsSection(player: player, scheme: scheme)
                 PlaybackSettingsSection(player: player, scheme: scheme)
                 KeyboardSettingsSection(scheme: scheme)

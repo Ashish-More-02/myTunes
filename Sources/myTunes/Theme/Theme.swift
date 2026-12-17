@@ -4,7 +4,7 @@ import SwiftUI
 ///
 /// Views should ask for semantic colours (`Theme.text(scheme)`, `Theme.accent(scheme)`)
 /// rather than raw palette colours, so dark/light mode stays consistent.
-/// Surface backgrounds (solid vs glass) live in `ThemedSurface.swift`.
+/// Surface colours belong to each `ThemeStyle`; `ThemedSurface.swift` paints them.
 enum Theme {
 
     // MARK: - Brand palette
@@ -45,18 +45,6 @@ enum Theme {
     /// Text/icon colour drawn on top of an `accent` fill.
     static func onAccent(_ scheme: ColorScheme) -> Color {
         scheme == .dark ? navy : cream
-    }
-
-    static func background(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? darkBg : cream
-    }
-
-    static func panel(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? navy.opacity(0.85) : Color.white.opacity(0.5)
-    }
-
-    static func barBackground(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? navy : Color.white.opacity(0.7)
     }
 
     static func text(_ scheme: ColorScheme) -> Color {
