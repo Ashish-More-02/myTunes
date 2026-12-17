@@ -192,7 +192,8 @@ struct FolderTreeNodeView: View {
     }
 
     /// Folders dropped from the same parent are reordered after this one;
-    /// files are moved into this folder on disk.
+    /// files are moved into this folder on disk. The folder's expanded state is
+    /// left as it was.
     private func handleDrop(_ urls: [URL]) {
         let fm = FileManager.default
         for url in urls {
@@ -206,6 +207,5 @@ struct FolderTreeNodeView: View {
                 Task { await player.moveSong(fromURL: url, toFolder: target) }
             }
         }
-        expanded.insert(node.url)
     }
 }
