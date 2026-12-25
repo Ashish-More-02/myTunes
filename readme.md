@@ -10,7 +10,7 @@
 
 *Point it at a folder. Hit play. That's it.*
 
-![Version](https://img.shields.io/badge/version-3.0.0-f5b041) ![macOS](https://img.shields.io/badge/macOS-13%2B-1f2a44) ![SwiftUI](https://img.shields.io/badge/built%20with-SwiftUI-orange)
+![Version](https://img.shields.io/badge/version-3.2.0-f5b041) ![macOS](https://img.shields.io/badge/macOS-13%2B-1f2a44) ![SwiftUI](https://img.shields.io/badge/built%20with-SwiftUI-orange)
 
 <br />
 
