@@ -20,6 +20,8 @@
 
 <sub>Free · macOS 13+ · Unzip, drag to Applications, then right-click → Open on first launch</sub>
 
+**[Visit the myTunes website](https://mytunes.ashish02.workers.dev)**
+
 </div>
 
 ---
